@@ -216,7 +216,7 @@ const DB = {
       password: u.password,
       role: u.role,
       avatarEmoji: u.avatar_emoji || '',
-      avatarColor: u.avatar_color || '#E8879A',
+      avatarColor: u.avatar_color || '#7A1D3A',
       phone: u.phone || '',
       isDefault: u.is_default || false,
       createdAt: u.created_at,

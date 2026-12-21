@@ -307,10 +307,10 @@ function setPayConfirm(tipo, total) {
   const el = document.getElementById('pay-confirm');
   if (!el) return;
   if (tipo === 'debito' || tipo === 'credito') {
-    el.innerHTML = `<button class="btn btn-primary btn-block mt-2" style="padding:.9rem;font-size:1rem" onclick="confirmarCartao()"><svg class=ic><use href=#i-card></use></svg> Pagar ${fmt(total)} e Confirmar</button>`;
+    el.innerHTML = `<button class="btn btn-primary btn-block mt-2" style="padding:.9rem" onclick="confirmarCartao()"><svg class=ic><use href=#i-card></use></svg> Pagar ${fmt(total)} e Confirmar</button>`;
   } else {
     el.innerHTML = `<div class="info-box" style="margin-top:1rem;margin-bottom:.75rem"><svg class=ic><use href=#i-phone></use></svg> Após realizar o PIX, confirme o pedido abaixo.</div>
-      <button class="btn btn-primary btn-block" style="padding:.9rem;font-size:1rem" onclick="confirmarPix()"><svg class=ic><use href=#i-check></use></svg> Já paguei — Enviar Pedido</button>`;
+      <button class="btn btn-primary btn-block" style="padding:.9rem" onclick="confirmarPix()"><svg class=ic><use href=#i-check></use></svg> Já paguei — Enviar Pedido</button>`;
   }
 }
 async function confirmarCartao() {
