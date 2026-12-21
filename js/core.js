@@ -1,0 +1,139 @@
+// ================================================================
+//  BOOT
+// ================================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  loaderOn(true);
+  try {
+    await DB.init();
+    const sv = sessionStorage.getItem('aiq_u');
+    if (sv)
+      try {
+        G.user = JSON.parse(sv);
+      } catch (e) {}
+    G.products = await DB.getAllProducts();
+    G.cart = await DB.getCart();
+  } finally {
+    loaderOn(false);
+  }
+  navigate(location.hash.replace('#', '').split('?')[0] || 'loja');
+});
+
+function loaderOn(on) {
+  let el = document.getElementById('page-loader');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'page-loader';
+    el.innerHTML = '<div class="loader-ring"></div>';
+    document.body.appendChild(el);
+  }
+  el.style.display = on ? 'flex' : 'none';
+}
+
+// ================================================================
+//  ROUTER com transição fluida
+// ================================================================
+let _navBusy = false;
+async function navigate(view, opts = {}) {
+  if (_navBusy) return;
+  _navBusy = true;
+  try {
+    // Rota desconhecida (ex.: #qualquercoisa) volta para a loja em vez de tela em branco
+    if (!['loja', 'carrinho', 'funcionario', 'admin', 'minhasconta', 'politica', 'contato'].includes(view))
+      view = 'loja';
+    if (view === 'admin' && G.user?.role !== 'admin') view = 'loja';
+    if (view === 'funcionario' && !['funcionario', 'admin'].includes(G.user?.role)) view = 'loja';
+    if ((view === 'carrinho' || view === 'minhasconta') && !G.user) {
+      openLoginModal(() => navigate(view));
+      return;
+    }
+    G.view = view;
+    if (!opts.silent) location.hash = view;
+    const app = document.getElementById('app');
+    // Fade out
+    app.style.transition = 'opacity .18s ease, transform .18s ease';
+    app.style.opacity = '0';
+    app.style.transform = 'translateY(6px)';
+    await delay(100);
+    app.innerHTML = '';
+    // Fade in
+    app.style.opacity = '1';
+    app.style.transform = 'translateY(0)';
+    updateNav();
+    updateBadge();
+    const M = {
+      loja: renderLoja,
+      carrinho: renderCarrinho,
+      funcionario: renderFunc,
+      admin: renderAdmin,
+      minhasconta: renderPerfil,
+      politica: renderPolitica,
+      contato: renderContato,
+    };
+    if (M[view]) await M[view]();
+    // Render footer only on loja e nas páginas institucionais
+    if (['loja', 'politica', 'contato'].includes(view)) renderFooter();
+  } finally {
+    _navBusy = false;
+  }
+}
+window.addEventListener('hashchange', () => {
+  const v = location.hash.replace('#', '').split('?')[0] || 'loja';
+  if (v !== G.view) navigate(v, { silent: true });
+});
+
+// ================================================================
+//  NAV
+// ================================================================
+function updateNav() {
+  const nl = document.getElementById('nav-links');
+  if (!nl) return;
+  const u = G.user,
+    v = G.view,
+    n = G.cart.reduce((s, i) => s + i.qty, 0);
+
+  // Links de navegação principais (lado esquerdo do grupo)
+  let h = `<a class="nav-link${v === 'loja' ? ' active' : ''}" onclick="navigate('loja')">Loja</a>`;
+
+  if (!u) {
+    // Visitante: Loja | Carrinho | Entrar
+    h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')">🛒<span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
+    h += `<a class="nav-link nav-link-cta" onclick="openLoginModal()">Entrar</a>`;
+  } else {
+    // Usuário logado
+    if (u.role === 'funcionario') {
+      // Funcionário: Loja | Produtos | Avatar | Sair  (sem carrinho)
+      h += `<a class="nav-link${v === 'funcionario' ? ' active' : ''}" onclick="navigate('funcionario')">Produtos</a>`;
+    }
+    if (u.role === 'admin') {
+      // Admin: Loja | Painel | Produtos | Carrinho | Avatar | Sair
+      h += `<a class="nav-link${v === 'admin' ? ' active' : ''}" onclick="navigate('admin')">Painel</a>`;
+      h += `<a class="nav-link${v === 'funcionario' ? ' active' : ''}" onclick="navigate('funcionario')">Produtos</a>`;
+    }
+    // Carrinho visível para cliente e admin (não para funcionário)
+    if (u.role !== 'funcionario') {
+      h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')">🛒<span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
+    }
+    // Avatar + nome + Sair (sempre ao final, na ordem certa)
+    const av = u.avatarEmoji || esc(u.name[0].toUpperCase());
+    const ac = u.avatarColor || 'var(--rose)';
+    h += `<a class="nav-link nav-link-avatar${v === 'minhasconta' ? ' active' : ''}" onclick="navigate('minhasconta')">
+      <span class="nav-av" style="background:${ac};color:#fff">${av}</span>
+      <span class="nav-name">${esc(u.name.split(' ')[0])}</span>
+    </a>`;
+    h += `<button class="nav-link nav-link-sair" onclick="doLogout()">Sair</button>`;
+  }
+
+  nl.innerHTML = h;
+}
+function updateBadge() {
+  const el = document.getElementById('cart-count');
+  if (!el) return;
+  const n = G.cart.reduce((s, i) => s + i.qty, 0);
+  el.textContent = n;
+  el.style.display = n > 0 ? 'flex' : 'none';
+}
+function doLogout() {
+  G.user = null;
+  sessionStorage.removeItem('aiq_u');
+  navigate('loja');
+}
