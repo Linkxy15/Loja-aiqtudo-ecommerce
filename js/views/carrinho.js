@@ -90,7 +90,7 @@ async function cartStep1() {
           const price = isW ? item.product.priceWholesale : item.product.priceRetail;
           const eco = isW ? (item.product.priceRetail - item.product.priceWholesale) * item.qty : 0;
           const img = item.product.imageData || item.product.imageUrl;
-          return `<div class="cart-row"><div class="cart-thumb">${img ? `<img src="${img}"/>` : ''}</div><div class="cart-info"><p class="cart-name">${esc(item.product.name)}</p><p class="cart-sub">${esc(item.product.category || '')}</p><div class="cart-price-row"><span class="cart-price">${fmt(price)}<small>/un.</small></span>${isW ? `<span class="eco-badge">Eco. ${fmt(eco)}</span>` : ''}</div><div class="qty-row"><button class="qty-btn" onclick="cAdj(${item.product.id},-1)">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn" onclick="cAdj(${item.product.id},1)">+</button></div></div><div class="cart-subtotal"><p>${fmt(price * item.qty)}</p><button class="rm-btn" onclick="cRm(${item.product.id})"><svg class=ic><use href=#i-trash></use></svg></button></div></div>`;
+          return `<div class="cart-row"><div class="cart-thumb">${img ? `<img src="${img}"/>` : ''}</div><div class="cart-info"><p class="cart-name">${esc(item.product.name)}</p><p class="cart-sub">${esc(item.product.category || '')}${item.size ? ` · Tamanho ${esc(item.size)}` : ''}</p><div class="cart-price-row"><span class="cart-price">${fmt(price)}<small>/un.</small></span>${isW ? `<span class="eco-badge">Eco. ${fmt(eco)}</span>` : ''}</div><div class="qty-row"><button class="qty-btn" onclick="cAdj('${esc(Calc.chave(item))}',-1)">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn" onclick="cAdj('${esc(Calc.chave(item))}',1)">+</button></div></div><div class="cart-subtotal"><p>${fmt(price * item.qty)}</p><button class="rm-btn" onclick="cRm('${esc(Calc.chave(item))}')"><svg class=ic><use href=#i-trash></use></svg></button></div></div>`;
         })
         .join('')}
     </div>
@@ -220,7 +220,7 @@ async function cartStep3() {
       ${G.cart
         .map((i) => {
           const p = isW ? i.product.priceWholesale : i.product.priceRetail;
-          return `<div class="sum-row"><span>${esc(i.product.name)} ×${i.qty}</span><span>${fmt(p * i.qty)}</span></div>`;
+          return `<div class="sum-row"><span>${esc(i.product.name)}${i.size ? ` (${esc(i.size)})` : ''} ×${i.qty}</span><span>${fmt(p * i.qty)}</span></div>`;
         })
         .join('')}
       ${desc > 0 ? `<div class="sum-row green"><span>Cupom (${G.cupom})</span><span>-${fmt(desc)}</span></div>` : ''}
@@ -418,7 +418,7 @@ function cartStep4() {
       ${(o.items || [])
         .map((i) => {
           const p = o.isWholesale ? i.product.priceWholesale : i.product.priceRetail;
-          return `<div class="sum-row"><span>${esc(i.product.name)} ×${i.qty}</span><span>${fmt(p * i.qty)}</span></div>`;
+          return `<div class="sum-row"><span>${esc(i.product.name)}${i.size ? ` (${esc(i.size)})` : ''} ×${i.qty}</span><span>${fmt(p * i.qty)}</span></div>`;
         })
         .join('')}
       ${(o.desconto || 0) > 0 ? `<div class="sum-row green"><span>Cupom</span><span>-${fmt(o.desconto)}</span></div>` : ''}
@@ -460,23 +460,25 @@ function applyCupom() {
     cartStep1();
   } else toast('Cupom inválido ou expirado.', 'warn');
 }
-async function cAdj(id, d) {
-  const item = G.cart.find((i) => i.product.id === id);
+async function cAdj(chave, d) {
+  const item = G.cart.find((i) => Calc.chave(i) === chave);
   if (!item) return;
+  const id = item.product.id;
   const stock = G.products.find((p) => p.id === id)?.stock ?? item.product.stock ?? 0;
-  if (d > 0 && item.qty + d > stock) {
+  const noCarrinho = G.cart.filter((i) => i.product.id === id).reduce((s, i) => s + i.qty, 0);
+  if (d > 0 && noCarrinho + d > stock) {
     toast(`Só temos ${stock} unidade(s) disponíveis.`, 'warn');
     return;
   }
   item.qty = Math.max(0, item.qty + d);
-  if (item.qty === 0) G.cart = G.cart.filter((i) => i.product.id !== id);
+  if (item.qty === 0) G.cart = G.cart.filter((i) => Calc.chave(i) !== chave);
   await DB.saveCart(G.cart);
   await renderCarrinho(); // se o carrinho esvaziou, mostra a tela de carrinho vazio
   updateNav();
   updateBadge();
 }
-async function cRm(id) {
-  G.cart = G.cart.filter((i) => i.product.id !== id);
+async function cRm(chave) {
+  G.cart = G.cart.filter((i) => Calc.chave(i) !== chave);
   await DB.saveCart(G.cart);
   renderCarrinho();
   updateNav();

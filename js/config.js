@@ -23,6 +23,7 @@ const STORE_CONFIG = {
   slogan: 'Moda Feminina Atacado & Varejo',
   phone: '(92) 98423-1648', // telefone oficial exibido no site. Vazio = não aparece
   email: '', // opcional. Vazio = não aparece (a loja não usa e-mail)
+  heroImage: '', // opcional: caminho de uma foto para a abertura da vitrine (ex.: 'img/capa.jpg')
   instagram: '@aiqtudo_modas',
   whatsappLink: 'https://bit.ly/AIQTUDO', // link curto do WhatsApp (usado só se 'whatsapp' abaixo estiver vazio)
   whatsapp: '5592984231648', // só dígitos com DDI. Com número, a mensagem do Contato já vai pronta no WhatsApp

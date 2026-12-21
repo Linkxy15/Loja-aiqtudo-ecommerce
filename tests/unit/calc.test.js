@@ -130,3 +130,28 @@ test('itemDePedido guarda só o necessário e descarta a imagem', () => {
   ]);
   assert.strictEqual(r.qty, 2);
 });
+
+test('tamanhos: separa, padroniza e remove repetidos', () => {
+  assert.deepStrictEqual(Calc.tamanhos({ sizes: 'p, M ; g/GG, m' }).join('|'), 'P|M|G|GG');
+  assert.strictEqual(Calc.tamanhos({ sizes: '' }).length, 0);
+  assert.strictEqual(Calc.tamanhos({}).length, 0);
+});
+test('chave: tamanhos diferentes são linhas diferentes', () => {
+  const p = { id: 7 };
+  assert.notStrictEqual(Calc.chave({ product: p, size: 'P' }), Calc.chave({ product: p, size: 'M' }));
+});
+test('ajustarEstoque soma os tamanhos do mesmo produto', () => {
+  const p = { id: 1, name: 'V', stock: 3, active: true };
+  const r = Calc.ajustarEstoque(
+    [
+      { product: p, qty: 2, size: 'P' },
+      { product: p, qty: 2, size: 'M' },
+    ],
+    [p],
+  );
+  assert.strictEqual(r.cart.reduce((s, i) => s + i.qty, 0), 3);
+  assert.strictEqual(r.avisos.length, 1);
+});
+test('itemDePedido guarda o tamanho', () => {
+  assert.strictEqual(Calc.itemDePedido({ qty: 1, size: 'G', product: { id: 1, name: 'x' } }).size, 'G');
+});

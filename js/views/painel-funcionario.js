@@ -60,7 +60,7 @@ async function renderFuncBody() {
           <p class="text-muted" style="font-size:.8rem;margin-top:.15rem">${esc(o.userName)} · ${fmtDate(o.date)} · ${(o.pagamento || '').toUpperCase()}</p></div>
           <span class="serif" style="font-size:1.2rem">${fmt(o.total || 0)}</span>
         </div>
-        <div class="order-items">${(o.items || []).map((i) => `<span class="item-pill">${esc(i.product.name)} ×${i.qty}</span>`).join('')}</div>
+        <div class="order-items">${(o.items || []).map((i) => `<span class="item-pill">${esc(i.product.name)}${i.size ? ` (${esc(i.size)})` : ''} ×${i.qty}</span>`).join('')}</div>
         <div class="order-footer">
           <select class="status-select" onchange="updStatus(${o.id},this.value)">${['Aguardando pagamento', 'Confirmado', 'Em separação', 'Enviado', 'Entregue', 'Cancelado'].map((s) => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
           ${!o.paymentConfirmed && o.status !== 'Cancelado' ? `<button class="btn btn-primary btn-xs" onclick="confirmarPagamento(${o.id})"><svg class=ic><use href=#i-check></use></svg> Confirmar pagamento</button>` : ''}
