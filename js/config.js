@@ -21,16 +21,17 @@ const SUPABASE_ANON = '';   // ex: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
 const STORE_CONFIG = {
   name:         'AiqTudo',
   slogan:       'Moda Feminina Atacado & Varejo',
-  phone:        '(92) 99999-9999',
+  phone:        '',                       // opcional: telefone exibido no site (ex.: '(92) 98526-2103'). Vazio = não aparece
   email:        'contato@aiqtudo.com',
-  instagram:    '@aiqtudo',
-  whatsapp:     '5592999999999',
+  instagram:    '@aiqtudo_modas',
+  whatsappLink: 'https://bit.ly/AIQTUDO', // link do WhatsApp da loja (usado nos botões do site)
+  whatsapp:     '',                       // opcional: só dígitos com DDI (ex.: '5592985262103'). Se preenchido, a mensagem do Contato já vai pronta no WhatsApp
 
   // 📍 Endereço físico (usado para cálculo de frete)
   address: {
-    rua:    'Rua dr astrolabio passsos',
-    numero: '123',
-    bairro: 'Cidade nova',
+    rua:    'Rua Dr. Astrolábio Passos',
+    numero: '235',
+    bairro: 'Cidade Nova',
     cidade: 'Manaus',
     estado: 'AM',
     cep:    '69090-355',   // CEP base para cálculo de frete
