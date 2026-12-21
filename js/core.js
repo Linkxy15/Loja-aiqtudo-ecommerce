@@ -96,7 +96,7 @@ function updateNav() {
 
   if (!u) {
     // Visitante: Loja | Carrinho | Entrar
-    h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')">🛒<span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
+    h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')"><svg class=ic><use href=#i-cart></use></svg><span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
     h += `<a class="nav-link nav-link-cta" onclick="openLoginModal()">Entrar</a>`;
   } else {
     // Usuário logado
@@ -111,10 +111,10 @@ function updateNav() {
     }
     // Carrinho visível para cliente e admin (não para funcionário)
     if (u.role !== 'funcionario') {
-      h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')">🛒<span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
+      h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')"><svg class=ic><use href=#i-cart></use></svg><span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
     }
     // Avatar + nome + Sair (sempre ao final, na ordem certa)
-    const av = u.avatarEmoji || esc(u.name[0].toUpperCase());
+    const av = esc(u.name[0].toUpperCase());
     const ac = u.avatarColor || 'var(--rose)';
     h += `<a class="nav-link nav-link-avatar${v === 'minhasconta' ? ' active' : ''}" onclick="navigate('minhasconta')">
       <span class="nav-av" style="background:${ac};color:#fff">${av}</span>

@@ -1,14 +1,14 @@
 // ================================================================
 //  AIQTUDO — Configurações Centrais
-//  ✏️  EDITE ESTE ARQUIVO para personalizar a loja
+//   EDITE ESTE ARQUIVO para personalizar a loja
 // ================================================================
 
 // ----------------------------------------------------------------
-//  🔑  SUPABASE — Backend real (sync cross-browser)
+//   SUPABASE — Backend real (sync cross-browser)
 //  Como configurar:
 //  1. Acesse https://supabase.com e crie uma conta gratuita
 //  2. Crie um novo projeto
-//  3. Vá em Settings → API
+//  3. Vá em Settings API
 //  4. Copie "Project URL" e "anon public key"
 //  5. Cole abaixo e execute o arquivo SUPABASE_SETUP.sql no SQL Editor
 // ----------------------------------------------------------------
@@ -16,7 +16,7 @@ const SUPABASE_URL = ''; // ex: 'https://xyzabc.supabase.co'
 const SUPABASE_ANON = ''; // ex: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
 
 // ----------------------------------------------------------------
-//  🏪  INFORMAÇÕES DA LOJA
+//   INFORMAÇÕES DA LOJA
 // ----------------------------------------------------------------
 const STORE_CONFIG = {
   name: 'AiqTudo',
@@ -27,7 +27,7 @@ const STORE_CONFIG = {
   whatsappLink: 'https://bit.ly/AIQTUDO', // link curto do WhatsApp (usado só se 'whatsapp' abaixo estiver vazio)
   whatsapp: '5592984231648', // só dígitos com DDI. Com número, a mensagem do Contato já vai pronta no WhatsApp
 
-  // 📍 Endereço físico (usado para cálculo de frete)
+  // Endereço físico (usado para cálculo de frete)
   address: {
     rua: 'Rua Dr. Astrolábio Passos',
     numero: '235',
@@ -37,7 +37,7 @@ const STORE_CONFIG = {
     cep: '69090-355', // CEP base para cálculo de frete
   },
 
-  // 🚚 Frete
+  // Frete
   frete: {
     freteGratisMinimoReais: 200, // pedidos acima desse valor têm frete grátis
     // Tabela de frete por distância (em km)
@@ -54,20 +54,20 @@ const STORE_CONFIG = {
     fixoDistante: 25,
   },
 
-  // 💳 Taxas de pagamento
+  // Taxas de pagamento
   pagamento: {
     debitoTaxa: 0.03, // 3% no débito
     creditoTaxa: 0.05, // 5% no crédito
     // Para PIX: sem taxa
   },
 
-  // 🏷️ Atacado
+  // Atacado
   wholesaleMinItems: 3, // mínimo de peças para preço de atacado
 };
 
 // ----------------------------------------------------------------
-//  🎟️  CUPONS DE DESCONTO
-//  ✏️  Edite aqui para criar, remover ou alterar cupons
+//   CUPONS DE DESCONTO
+//   Edite aqui para criar, remover ou alterar cupons
 //  Os cupons NÃO são exibidos para os clientes automaticamente
 //  Apenas quem tiver o código pode usá-lo
 // ----------------------------------------------------------------
@@ -80,15 +80,15 @@ const CUPONS = {
   FRETE0: { desc: 'Frete grátis no pedido', tipo: 'frete', val: 0 },
   VERAO25: { desc: '25% de desconto — Promoção Verão', tipo: 'pct', val: 25 },
 };
-// ✅ Para adicionar um cupom: adicione uma linha seguindo o formato acima
-// ❌ Para desativar um cupom: comente a linha com //  ou delete ela
+// Para adicionar um cupom: adicione uma linha seguindo o formato acima
+// Para desativar um cupom: comente a linha com //  ou delete ela
 
 // ----------------------------------------------------------------
-//  📱  PIX — Configuração
-//  ✏️  Edite aqui sua chave PIX real
+//   PIX — Configuração
+//   Edite aqui sua chave PIX real
 // ----------------------------------------------------------------
 const PIX_CONFIG = {
-  // ⚠️ CHAVE DE TESTE: troque pela chave oficial da loja antes de vender de verdade.
+  // CHAVE DE TESTE: troque pela chave oficial da loja antes de vender de verdade.
   // Tipos de chave: 'cpf', 'cnpj', 'email', 'telefone', 'aleatoria'
   tipo: 'telefone',
   chave: '+5592985262103', // celular da loja: +55 (92) 98526-2103
@@ -99,8 +99,8 @@ const PIX_CONFIG = {
 };
 
 // ----------------------------------------------------------------
-//  🎨  FOOTER — Textos e links
-//  ✏️  Edite aqui o conteúdo do rodapé
+//   FOOTER — Textos e links
+//   Edite aqui o conteúdo do rodapé
 // ----------------------------------------------------------------
 const FOOTER_CONFIG = {
   sobre:
@@ -120,8 +120,8 @@ const FOOTER_CONFIG = {
 };
 
 // ----------------------------------------------------------------
-//  🔁  POLÍTICA DE TROCA E DEVOLUÇÃO
-//  ✏️  Edite os prazos e textos abaixo. Os valores iniciais seguem o
+//   POLÍTICA DE TROCA E DEVOLUÇÃO
+//   Edite os prazos e textos abaixo. Os valores iniciais seguem o
 //  Código de Defesa do Consumidor (arrependimento em compras online:
 //  7 dias; produto com defeito: 30 dias). Revise com seu contador/advogado.
 // ----------------------------------------------------------------

@@ -19,8 +19,8 @@ function gradeHTML(active, list) {
   if (list.length > 0) return list.map((p) => prodCard(p)).join('');
   return `<div class="empty-grid">${
     active.length === 0
-      ? '<div class="empty-icon">👗</div><h3>Loja em preparação</h3><p class="text-muted">Em breve novos produtos!</p>'
-      : '<div class="empty-icon">🔍</div><p class="text-muted">Nenhum produto encontrado.</p>'
+      ? '<div class="empty-icon"><svg class=ic><use href=#i-shirt></use></svg></div><h3>Loja em preparação</h3><p class="text-muted">Em breve novos produtos!</p>'
+      : '<div class="empty-icon"><svg class=ic><use href=#i-search></use></svg></div><p class="text-muted">Nenhum produto encontrado.</p>'
   }</div>`;
 }
 
@@ -29,7 +29,7 @@ function heroProgressoHTML() {
   const WS = STORE_CONFIG.wholesaleMinItems;
   const pct = Math.min(100, (n / WS) * 100);
   const isW = n >= WS;
-  return `<div class="ws-bar-label">${isW ? `<span class="ws-active-label">✅ Preço de atacado ativo!</span>` : `<span>🛍️ Faltam <strong>${WS - n}</strong> peça(s) para atacado</span>`}<span class="ws-counter">${n}/${WS}</span></div>
+  return `<div class="ws-bar-label">${isW ? `<span class="ws-active-label"><svg class=ic><use href=#i-check></use></svg> Preço de atacado ativo!</span>` : `<span><svg class=ic><use href=#i-bag></use></svg> Faltam <strong>${WS - n}</strong> peça(s) para atacado</span>`}<span class="ws-counter">${n}/${WS}</span></div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`;
 }
 
@@ -41,23 +41,24 @@ async function renderLoja() {
 
   document.getElementById('app').innerHTML = `<div class="view">
 
-  <!-- HERO da loja -->
-  <div class="loja-hero">
+  <!-- Abertura da vitrine -->
+  <section class="loja-hero">
     <div class="hero-content">
-      <p class="hero-pre">✨ Atacado &amp; Varejo</p>
-      <h1 class="hero-title">Moda Feminina com Estilo</h1>
+      <p class="hero-pre">Atacado e varejo</p>
+      <h1 class="hero-title">Moda feminina com <em>assinatura</em> própria</h1>
       <p class="hero-sub">A partir de <strong>${WS} peças</strong> você garante o preço de atacado em toda a compra.</p>
       ${active.length > 0 ? `<div class="hero-progress" id="hero-progress">${heroProgressoHTML()}</div>` : ''}
     </div>
-    <div class="hero-badge-area">
-      <div class="hero-badge">🏷️</div>
+    <div class="hero-art" aria-hidden="true">
+      <span class="big-q">Q</span>
+      <span class="hero-tag">AiqTudo Modas<br/>Manaus, AM</span>
     </div>
-  </div>
+  </section>
 
   <!-- Filtros e busca -->
   <div class="loja-toolbar">
     <div class="filter-row" id="filter-row">${cats.map((c) => `<button class="chip${c === G.lojaFilter ? ' active' : ''}" data-cat="${esc(c)}" onclick="lojaFilter(this.dataset.cat)">${esc(c)}</button>`).join('')}</div>
-    <div class="search-box"><span>🔍</span><input id="loja-busca" type="text" value="${esc(G.lojaSearch)}" placeholder="Buscar produto…" oninput="buscarLoja(this.value)" autocomplete="off"/></div>
+    <label class="search-box"><svg class=ic><use href=#i-search></use></svg><input id="loja-busca" type="text" value="${esc(G.lojaSearch)}" placeholder="Buscar produto…" oninput="buscarLoja(this.value)" autocomplete="off"/></label>
   </div>
 
   <!-- Grid de produtos -->
@@ -89,7 +90,7 @@ function prodCard(p) {
   const semEstoque = (p.stock || 0) === 0;
   return `<article class="product-card" onclick="openProductDetail(${p.id})">
     <div class="product-img-wrap">
-      ${img ? `<img class="product-img" src="${esc(img)}" alt="${esc(p.name)}" loading="lazy"/>` : `<div class="product-img product-img-ph">👗</div>`}
+      ${img ? `<img class="product-img" src="${esc(img)}" alt="${esc(p.name)}" loading="lazy"/>` : `<div class="product-img product-img-ph"><svg class=ic><use href=#i-shirt></use></svg></div>`}
       <span class="product-cat-badge">${esc(p.category || '')}</span>
       ${(p.stock || 0) < 5 && (p.stock || 0) > 0 ? '<span class="stock-badge warn">Últimas unidades</span>' : ''}
       ${semEstoque ? '<span class="stock-badge out">Esgotado</span>' : ''}
@@ -101,8 +102,8 @@ function prodCard(p) {
         <span class="price-main">${fmt(p.priceRetail || 0)}</span>
         <span class="price-label">varejo</span>
       </div>
-      <div class="price-ws">🏷️ ${fmt(p.priceWholesale || 0)} <span>atacado</span></div>
-      <p class="stock-label">📦 ${p.stock || 0} disp.${p.sizes ? ` · ${esc(p.sizes)}` : ''}</p>
+      <div class="price-ws"><svg class=ic><use href=#i-tag></use></svg> ${fmt(p.priceWholesale || 0)} <span>atacado</span></div>
+      <p class="stock-label"><svg class=ic><use href=#i-box></use></svg> ${p.stock || 0} disp.${p.sizes ? ` · ${esc(p.sizes)}` : ''}</p>
     </div>
     <div class="product-footer" onclick="event.stopPropagation()">
       <div class="qty-row">
@@ -111,7 +112,7 @@ function prodCard(p) {
         <button class="qty-btn" onclick="adjQty(${p.id},1)">+</button>
       </div>
       <button class="btn btn-primary btn-block btn-sm${semEstoque ? ' disabled' : ''}" onclick="${semEstoque ? 'void 0' : `addCart(${p.id})`}" ${semEstoque ? 'disabled' : ''}>
-        ${semEstoque ? 'Esgotado' : '🛒 Adicionar'}
+        ${semEstoque ? 'Esgotado' : '<svg class=ic><use href=#i-cart></use></svg> Adicionar'}
       </button>
     </div>
   </article>`;
@@ -152,7 +153,7 @@ async function addCart(id, prefixo = 'qty') {
   const prog = document.getElementById('hero-progress');
   if (prog) prog.innerHTML = heroProgressoHTML();
   if (pode < qty) toast(`Só temos ${stock} unidade(s) — adicionamos ${pode}.`, 'warn');
-  else toast(!G.user ? 'Adicionado! Faça login para finalizar' : 'Produto adicionado! 🛒', 'success');
+  else toast(!G.user ? 'Adicionado! Faça login para finalizar' : 'Produto adicionado!', 'success');
 }
 
 // Confere o carrinho com o estoque ATUAL (busca de novo no banco).
@@ -173,23 +174,23 @@ function openProductDetail(id) {
   modal(
     `<div class="modal-header">
     <h3>${esc(p.name)}</h3>
-    <button class="btn-icon" onclick="this.closest('.modal-overlay').remove()">✕</button>
+    <button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button>
   </div>
   <div class="modal-body" style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
-    <div>${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" style="width:100%;border-radius:var(--radius);object-fit:cover;max-height:300px"/>` : `<div style="height:240px;background:linear-gradient(135deg,#FFF0F4,#FFE8EE);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:4rem">👗</div>`}</div>
+    <div>${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" style="width:100%;border-radius:var(--radius);object-fit:cover;max-height:300px"/>` : `<div style="height:240px;background:linear-gradient(135deg,#FFF0F4,#FFE8EE);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:4rem"><svg class=ic><use href=#i-shirt></use></svg></div>`}</div>
     <div>
       <span class="chip rose" style="margin-bottom:.75rem;display:inline-block">${esc(p.category || '')}</span>
       <p style="color:var(--muted);font-size:.9rem;margin-bottom:1rem;line-height:1.6">${esc(p.description || '')}</p>
       <div style="margin-bottom:.5rem"><span style="font-size:1.5rem;font-weight:700">${fmt(p.priceRetail || 0)}</span> <span style="color:var(--muted);font-size:.85rem">varejo</span></div>
-      <div style="color:var(--success);font-weight:500;margin-bottom:1rem">🏷️ ${fmt(p.priceWholesale || 0)} atacado (${STORE_CONFIG.wholesaleMinItems}+ peças)</div>
+      <div style="color:var(--success);font-weight:500;margin-bottom:1rem"><svg class=ic><use href=#i-tag></use></svg> ${fmt(p.priceWholesale || 0)} atacado (${STORE_CONFIG.wholesaleMinItems}+ peças)</div>
       ${p.sizes ? `<p style="font-size:.85rem;color:var(--muted);margin-bottom:.75rem">Tamanhos: ${esc(p.sizes)}</p>` : ''}
-      <p style="font-size:.82rem;color:var(--muted);margin-bottom:1rem">📦 ${p.stock || 0} unidades disponíveis</p>
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:1rem"><svg class=ic><use href=#i-box></use></svg> ${p.stock || 0} unidades disponíveis</p>
       <div class="qty-row" style="margin-bottom:.75rem">
         <button class="qty-btn" onclick="adjQty(${p.id},-1,'mqty')">−</button>
         <input class="qty-in" id="mqty-${p.id}" type="number" value="1" min="1" max="${p.stock || 99}"/>
         <button class="qty-btn" onclick="adjQty(${p.id},1,'mqty')">+</button>
       </div>
-      <button class="btn btn-primary btn-block" onclick="addCart(${p.id},'mqty');this.closest('.modal-overlay').remove()">🛒 Adicionar ao Carrinho</button>
+      <button class="btn btn-primary btn-block" onclick="addCart(${p.id},'mqty');this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-cart></use></svg> Adicionar ao Carrinho</button>
     </div>
   </div>`,
     { lg: true },

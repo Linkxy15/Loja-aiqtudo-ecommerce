@@ -26,7 +26,12 @@ const esc = (s) =>
 // ================================================================
 function toast(msg, type = 'info', dur = 3000) {
   const t = document.getElementById('toast');
-  const ic = { info: 'ℹ️', success: '✅', warn: '⚠️', error: '❌' };
+  const ic = {
+    info: 'ℹ️',
+    success: '<svg class=ic><use href=#i-check></use></svg>',
+    warn: '<svg class=ic><use href=#i-alert></use></svg>',
+    error: '<svg class=ic><use href=#i-x></use></svg>',
+  };
   t.className = `toast toast-${type} show`;
   t.innerHTML = `<span>${ic[type] || 'ℹ️'}</span><span>${msg}</span>`;
   clearTimeout(t._t);

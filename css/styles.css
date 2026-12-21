@@ -1,24 +1,26 @@
 /* ============================================================
    AIQTUDO — Design System v6 — Elegante & Fluido
    ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400;1,6..96,500&family=Jost:wght@300;400;500;600&display=swap');
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
 :root{
-  --rose:#E8879A;--rose-d:#C96A7E;--rose-l:#F9C6D3;
-  --cream:#FFF8F8;--beige:#F7EDE8;--white:#FFFFFF;
-  --espresso:#5C3040;--charcoal:#2E2030;--muted:#9E8898;
-  --success:#5A8C70;--danger:#C0392B;--warn:#C8860A;--info:#4A90D9;
-  --border:#F0DDE3;--border2:#E8D0D8;
-  --sh-xs:0 1px 4px rgba(232,135,154,.09);
-  --sh-sm:0 3px 12px rgba(232,135,154,.12);
-  --sh-md:0 6px 24px rgba(232,135,154,.16);
-  --sh-lg:0 12px 48px rgba(92,48,64,.18);
-  --sh-xl:0 24px 64px rgba(92,48,64,.22);
-  --r:14px;--r-sm:8px;--r-xs:5px;--r-pill:50px;
-  --serif:'Cormorant Garamond',Georgia,serif;
-  --sans:'DM Sans',system-ui,sans-serif;
+  /* Paleta AiqTudo: vinho do logo, terracota, oliva e chocolate das peças, creme de fundo */
+  --rose:#7A1D3A;--rose-d:#5A1229;--rose-l:#E9D2D8;
+  --terracota:#B4572F;--oliva:#5E6B3C;--marinho:#1F2A44;
+  --cream:#FAF6F0;--beige:#F1E9DE;--white:#FFFFFF;
+  --espresso:#2B1B16;--charcoal:#1B1412;--muted:#7B6F67;
+  --success:#4F6B3A;--danger:#A32A1E;--warn:#B4701A;--info:#2F4A7A;
+  --border:#E7DED3;--border2:#D6C9BB;
+  --sh-xs:none;
+  --sh-sm:0 1px 2px rgba(27,20,18,.06);
+  --sh-md:0 6px 20px rgba(27,20,18,.08);
+  --sh-lg:0 14px 40px rgba(27,20,18,.14);
+  --sh-xl:0 24px 64px rgba(27,20,18,.2);
+  --r:2px;--r-sm:2px;--r-xs:2px;--r-pill:2px;
+  --serif:'Bodoni Moda',Didot,Georgia,serif;
+  --sans:'Jost','Helvetica Neue',Arial,sans-serif;
   --ease:cubic-bezier(.4,0,.2,1);
   --dur:.22s;
 }
@@ -795,3 +797,151 @@ label{display:block;font-size:.76rem;font-weight:600;color:var(--muted);margin-b
 .contact-line a:hover{text-decoration:underline}
 /* Rodapé: botões "WhatsApp"/"Instagram" ficavam espremidos em círculo de 34px por regra duplicada */
 .footer-social a.social-btn{width:auto;height:auto;border-radius:var(--r-pill)}
+
+
+/* ============================================================
+   IDENTIDADE v7 — editorial, vitrine em primeiro lugar
+   ============================================================ */
+.ic{width:1.1em;height:1.1em;flex:none;vertical-align:-.17em;display:inline-block;fill:none;stroke:currentColor}
+.btn .ic,.chip .ic,.nav-link .ic{width:1em;height:1em}
+body{font-size:15px;letter-spacing:.01em}
+h1,h2,h3,h4{font-weight:400;letter-spacing:0}
+.serif{letter-spacing:0}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:0}
+
+/* Marca */
+.nav-brand{display:flex;align-items:baseline;gap:.6rem;text-decoration:none;color:var(--charcoal)}
+.wm{font-family:var(--serif);font-size:1.7rem;font-weight:500;letter-spacing:.01em;line-height:1}
+.wm i{font-style:italic;font-weight:500;color:var(--rose);font-size:1.18em;margin:0 .02em}
+.wm-sub{font:500 .62rem/1 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--muted)}
+.nav-brand:hover{color:var(--charcoal)}
+
+/* Navegação */
+#navbar{height:68px;background:rgba(250,246,240,.96);border-bottom:1px solid var(--border);box-shadow:none;backdrop-filter:blur(10px)}
+.nav-link{border-radius:0;font-size:.74rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--charcoal);padding:.5rem .8rem;border-bottom:1px solid transparent}
+.nav-link:hover{color:var(--rose);background:none}
+.nav-link.active{color:var(--rose);background:none;border-bottom-color:var(--rose)}
+
+/* Botões: retos, caixa alta, tipografia espaçada */
+.btn{border-radius:0;font-size:.74rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;padding:.8rem 1.6rem;box-shadow:none}
+.btn-sm{padding:.6rem 1.1rem;font-size:.7rem}
+.btn-xs{padding:.42rem .8rem;font-size:.66rem}
+.btn-primary,.btn-rose{background:var(--charcoal);color:var(--cream);box-shadow:none}
+.btn-primary:hover,.btn-rose:hover{background:var(--rose);box-shadow:none;transform:none}
+.btn-secondary{background:transparent;color:var(--charcoal);border:1px solid var(--charcoal)}
+.btn-secondary:hover{background:var(--charcoal);color:var(--cream);border-color:var(--charcoal)}
+.btn-ghost{background:transparent;color:var(--charcoal);border:1px solid var(--border2);backdrop-filter:none}
+.btn:active{transform:none}
+.btn-icon{border-radius:0}
+
+/* Campos */
+input,select,textarea{border:1px solid var(--border2);border-radius:0;background:var(--white);padding:.75rem .9rem}
+input:focus,select:focus,textarea:focus{border-color:var(--charcoal);box-shadow:none;outline:none}
+label{font-size:.68rem;letter-spacing:.14em;font-weight:500}
+.section-label{font-size:.68rem;letter-spacing:.16em;font-weight:500}
+
+/* Cartões e etiquetas */
+.card{border-radius:0;box-shadow:none;border:1px solid var(--border)}
+.card:hover{box-shadow:none}
+.chip,.role-badge{border-radius:0;font-size:.64rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;padding:.28rem .6rem}
+.chip.rose,.role-badge.rose{background:rgba(122,29,58,.09);color:var(--rose)}
+.chip.green,.role-badge.green{background:rgba(79,107,58,.12);color:var(--success)}
+.chip.warn,.role-badge.warn{background:rgba(180,112,26,.12);color:var(--warn)}
+.chip.gray{background:rgba(27,20,18,.07);color:var(--charcoal)}
+.chip.blue{background:rgba(47,74,122,.1);color:var(--info)}
+
+/* Vitrine: abertura editorial */
+.loja-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:0;border-radius:0;margin:0 0 2.5rem;padding:0;min-height:0;background:var(--beige);color:var(--charcoal);overflow:hidden}
+.loja-hero::before{display:none}
+.hero-content{padding:4rem 3.5rem;display:flex;flex-direction:column;justify-content:center;gap:1.1rem}
+.hero-pre{font:500 .68rem/1 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--rose)}
+.hero-title{font-family:var(--serif);font-size:clamp(2.4rem,5.2vw,4.2rem);line-height:1.02;font-weight:400;color:var(--charcoal);text-shadow:none}
+.hero-title em{font-style:italic;color:var(--rose)}
+.hero-sub{max-width:34ch;color:var(--muted);font-size:1rem;margin:0}
+.hero-sub strong{color:var(--charcoal);font-weight:500}
+.hero-progress{max-width:360px;margin-top:.5rem}
+.hero-art{position:relative;background:var(--rose);display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:320px}
+.hero-art .big-q{font-family:var(--serif);font-style:italic;font-size:clamp(14rem,30vw,26rem);line-height:.8;color:var(--cream);opacity:.95;transform:translateY(.04em)}
+.hero-art .hero-tag{position:absolute;left:1.5rem;bottom:1.25rem;font:500 .64rem/1.4 var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--cream)}
+.ws-bar-label{font-size:.8rem;color:var(--charcoal);letter-spacing:.02em}
+.ws-bar-label .ic{color:var(--rose)}
+.ws-counter{color:var(--rose);font-weight:500}
+.ws-active-label{color:var(--success);font-weight:500}
+.progress-track{height:2px;background:var(--border2);border-radius:0}
+.progress-fill{background:var(--rose);border-radius:0}
+
+.loja-toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.75rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.loja-toolbar .filter-row{margin:0}
+.chip.active{background:var(--charcoal);color:var(--cream)}
+.filter-row .chip{cursor:pointer;background:none;border:1px solid var(--border2);color:var(--charcoal);padding:.5rem .9rem}
+.filter-row .chip:hover{border-color:var(--charcoal)}
+.filter-row .chip.active{background:var(--charcoal);border-color:var(--charcoal);color:var(--cream)}
+.search-box{border:none;border-bottom:1px solid var(--charcoal);border-radius:0;background:none;padding:.35rem 0;box-shadow:none;min-width:220px}
+.search-box:focus-within{box-shadow:none;border-color:var(--rose)}
+.search-box input{border:none;padding:0 0 0 .4rem;font-size:.9rem;background:none}
+
+/* Grade de produtos: foto grande, 3:4, sem moldura */
+.products-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:2.25rem 1.25rem}
+.product-card{background:none;border:none;border-radius:0;box-shadow:none;overflow:visible;cursor:pointer}
+.product-card:hover{transform:none;box-shadow:none}
+.product-img-wrap{aspect-ratio:3/4;background:var(--beige)}
+.product-img,.product-img-ph{width:100%;height:100%}
+.product-img-ph{display:flex;align-items:center;justify-content:center;color:var(--border2);font-size:3rem}
+.product-img-ph .ic{width:2.6rem;height:2.6rem;stroke-width:1.2}
+.product-card:hover .product-img{transform:scale(1.03)}
+.product-cat-badge{top:.7rem;left:.7rem;background:var(--cream);color:var(--charcoal);border-radius:0;font-size:.6rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;padding:.25rem .5rem}
+.stock-badge{border-radius:0;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+.product-body{padding:.9rem 0 .4rem}
+.product-name{font-family:var(--sans);font-size:.8rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--charcoal);margin:0}
+.product-desc{font-size:.8rem;color:var(--muted)}
+.price-main{font-size:1rem;font-weight:500;color:var(--charcoal)}
+.price-ws{color:var(--rose);font-weight:500;font-size:.82rem}
+.price-ws .ic{width:.95em;height:.95em}
+.stock-label{font-size:.72rem;letter-spacing:.04em}
+.product-footer{padding:.4rem 0 0}
+.qty-btn{border-radius:0;border:1px solid var(--border2);width:30px;height:30px}
+.qty-btn:hover{border-color:var(--charcoal);color:var(--charcoal);background:none}
+.qty-in{border-radius:0}
+.empty-icon{color:var(--border2);margin-bottom:1rem}
+.empty-icon .ic{width:3rem;height:3rem;stroke-width:1.2}
+
+/* Carrinho, etapas e painéis */
+.stepper{border-radius:0;box-shadow:none;border:1px solid var(--border)}
+.step-dot{border-radius:0;background:none;border:1px solid var(--border2);color:var(--muted);font-weight:500}
+.step-item.active .step-dot{background:var(--charcoal);border-color:var(--charcoal);color:var(--cream);transform:none;box-shadow:none}
+.step-item.done .step-dot{background:var(--rose);border-color:var(--rose);color:var(--cream)}
+.step-item span{font-size:.64rem;letter-spacing:.16em;text-transform:uppercase}
+.step-item.active span{color:var(--charcoal);font-weight:500}
+.cart-thumb{border-radius:0;background:var(--beige);color:var(--muted)}
+.login-box{border-radius:0;box-shadow:var(--sh-md)}
+#login-view{background:var(--beige)}
+.modal,.modal-box{border-radius:0}
+.avatar-circle{border-radius:50%}
+.pix-key{border-radius:0}
+.info-box{border-radius:0}
+
+/* Rodapé */
+#site-footer{background:var(--charcoal);color:var(--cream)}
+.footer-social a.social-btn{border-radius:0}
+.footer-brand .wm{font-size:1.9rem;color:var(--cream)}
+.footer-brand .wm i{color:#E7A9B8}
+
+@media (max-width:760px){
+  .loja-hero{grid-template-columns:1fr}
+  .hero-content{padding:2.5rem 1.5rem}
+  .hero-art{min-height:180px;order:-1}
+  .hero-art .big-q{font-size:11rem}
+  #navbar{padding:0 1rem}
+  .wm-sub{display:none}
+}
+
+/* Ajustes da abertura (sobrescrevem regras antigas do hero) */
+.loja-hero{align-items:stretch}
+.loja-hero .hero-content{max-width:none}
+.loja-hero .hero-pre{color:var(--rose)}
+.loja-hero .hero-title{color:var(--charcoal);text-shadow:none;margin:0}
+.loja-hero .hero-title em{color:var(--rose)}
+.loja-hero .hero-sub{color:var(--muted);margin:0}
+.loja-hero .hero-sub strong{color:var(--charcoal)}
+.ws-badge-active,.ws-banner{background:var(--rose);color:var(--cream);border-radius:0}
+@media (max-width:760px){.hero-art .hero-tag{display:none}}

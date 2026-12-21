@@ -13,16 +13,16 @@ async function renderPerfil() {
     <div class="profile-side">
       <div class="card profile-card"><div class="card-body" style="text-align:center">
         <div class="avatar-wrap" onclick="openAvatarPicker()" title="Clique para personalizar">
-          <div class="avatar-circle" style="background:${u.avatarColor || 'var(--rose)'};color:#fff;font-size:2rem;cursor:pointer">${u.avatarEmoji || esc(u.name[0].toUpperCase())}</div>
-          <div class="avatar-hint">✏️</div>
+          <div class="avatar-circle" style="background:${u.avatarColor || 'var(--rose)'};color:#fff;font-size:2rem;cursor:pointer">${esc(u.name[0].toUpperCase())}</div>
+          <div class="avatar-hint"><svg class=ic><use href=#i-edit></use></svg></div>
         </div>
         <h3 class="serif" style="margin-top:.75rem">${esc(u.name)}</h3>
         <p class="text-muted" style="font-size:.85rem">${esc(u.email)}</p>
-        ${u.phone ? `<p class="text-muted" style="font-size:.82rem">📱 ${esc(u.phone)}</p>` : ''}
-        <span class="role-badge ${u.role === 'admin' ? 'rose' : u.role === 'funcionario' ? 'warn' : 'green'}">${u.role === 'admin' ? '👑 Diretor' : u.role === 'funcionario' ? '📦 Funcionário' : '🛍️ Cliente'}</span>
+        ${u.phone ? `<p class="text-muted" style="font-size:.82rem"><svg class=ic><use href=#i-phone></use></svg> ${esc(u.phone)}</p>` : ''}
+        <span class="role-badge ${u.role === 'admin' ? 'rose' : u.role === 'funcionario' ? 'warn' : 'green'}">${u.role === 'admin' ? '<svg class=ic><use href=#i-star></use></svg> Diretor' : u.role === 'funcionario' ? '<svg class=ic><use href=#i-box></use></svg> Funcionário' : '<svg class=ic><use href=#i-bag></use></svg> Cliente'}</span>
         <div style="margin-top:1.25rem;display:flex;flex-direction:column;gap:.5rem">
-          <button class="btn btn-primary btn-block btn-sm" onclick="openEditProfile()">✏️ Editar Perfil</button>
-          <button class="btn btn-secondary btn-block btn-sm" onclick="openChangePass()">🔑 Alterar Senha</button>
+          <button class="btn btn-primary btn-block btn-sm" onclick="openEditProfile()"><svg class=ic><use href=#i-edit></use></svg> Editar Perfil</button>
+          <button class="btn btn-secondary btn-block btn-sm" onclick="openChangePass()"><svg class=ic><use href=#i-key></use></svg> Alterar Senha</button>
         </div>
       </div></div>
       <div class="card mt-1"><div class="card-body">
@@ -32,7 +32,7 @@ async function renderPerfil() {
         <div class="profile-stat"><span>Total gasto</span><strong>${fmt(allOrders.reduce((s, o) => s + (o.total || 0), 0))}</strong></div>
         <div class="profile-stat"><span>Atacado</span><strong>${allOrders.filter((o) => o.isWholesale).length} pedidos</strong></div>
       </div></div>
-      ${DB.isCloud() ? '<div class="card mt-1"><div class="card-body"><p class="section-label">Banco de Dados</p><div class="sync-pill on" style="margin-top:.25rem"><div class="sync-dot-sm"></div><span style="font-size:.8rem">Supabase ativo ✅</span></div><p class="text-muted" style="font-size:.78rem;margin-top:.4rem">Dados sincronizados em tempo real entre todos os navegadores.</p></div></div>' : ''}
+      ${DB.isCloud() ? '<div class="card mt-1"><div class="card-body"><p class="section-label">Banco de Dados</p><div class="sync-pill on" style="margin-top:.25rem"><div class="sync-dot-sm"></div><span style="font-size:.8rem">Supabase ativo <svg class=ic><use href=#i-check></use></svg></span></div><p class="text-muted" style="font-size:.78rem;margin-top:.4rem">Dados sincronizados em tempo real entre todos os navegadores.</p></div></div>' : ''}
     </div>
 
     <!-- Principal -->
@@ -69,66 +69,26 @@ function orderCard(o, faded = false) {
     </div>
     <div class="order-items">${(o.items || []).map((i) => `<span class="item-pill">${esc(i.product.name)} ×${i.qty}</span>`).join('')}</div>
     <div class="order-footer">
-      ${o.isWholesale ? '<span class="chip rose">🏷️ Atacado</span>' : '<span class="chip green">🛍️ Varejo</span>'}
-      <span class="chip gray">${o.entrega === 'retirada' ? '🏪 Retirada' : '🚚 Entrega'}</span>
-      ${o.paymentConfirmed ? '<span class="chip green">✅ Pago</span>' : '<span class="chip warn">⏳ Pagamento</span>'}
-      ${!DONE_STATUS.includes(o.status) ? `<button class="btn btn-secondary btn-xs" onclick="openChat(${o.id})">💬 Chat</button>` : `<button class="btn btn-ghost btn-xs" onclick="openChat(${o.id})">💬 Ver conversa</button>`}
+      ${o.isWholesale ? '<span class="chip rose"><svg class=ic><use href=#i-tag></use></svg> Atacado</span>' : '<span class="chip green"><svg class=ic><use href=#i-bag></use></svg> Varejo</span>'}
+      <span class="chip gray">${o.entrega === 'retirada' ? '<svg class=ic><use href=#i-store></use></svg> Retirada' : '<svg class=ic><use href=#i-truck></use></svg> Entrega'}</span>
+      ${o.paymentConfirmed ? '<span class="chip green"><svg class=ic><use href=#i-check></use></svg> Pago</span>' : '<span class="chip warn"><svg class=ic><use href=#i-clock></use></svg> Pagamento</span>'}
+      ${!DONE_STATUS.includes(o.status) ? `<button class="btn btn-secondary btn-xs" onclick="openChat(${o.id})"><svg class=ic><use href=#i-chat></use></svg> Chat</button>` : `<button class="btn btn-ghost btn-xs" onclick="openChat(${o.id})"><svg class=ic><use href=#i-chat></use></svg> Ver conversa</button>`}
     </div>
   </div></div>`;
 }
 
 // Avatar picker
 function openAvatarPicker() {
-  const emojis = [
-    '😊',
-    '🌸',
-    '✨',
-    '🦋',
-    '🌺',
-    '💎',
-    '🌙',
-    '⭐',
-    '🎀',
-    '🦄',
-    '🌻',
-    '💫',
-    '🔥',
-    '🎵',
-    '🌈',
-    '👑',
-    '🎭',
-    '🌷',
-  ];
-  const colors = [
-    '#E8879A',
-    '#C96A7E',
-    '#6AB4A0',
-    '#A08CCC',
-    '#E8A87C',
-    '#7AB8E8',
-    '#C47AA0',
-    '#5A8C70',
-    '#8C6A5A',
-    '#4A90D9',
-  ];
-  modal(`<div class="modal-header"><h3>🎨 Personalizar Avatar</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()">✕</button></div>
+  const colors = ['#7A1D3A', '#B4572F', '#5E6B3C', '#1F2A44', '#4A2C22', '#8C6A4F', '#2B1B16', '#A32A1E'];
+  modal(`<div class="modal-header"><h3>Personalizar Avatar</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
   <div class="modal-body">
-    <p class="section-label">Escolha um emoji</p>
-    <div class="emoji-grid">${emojis.map((e) => `<button class="emoji-btn${G.user.avatarEmoji === e ? ' active' : ''}" onclick="setAvE('${e}',this)">${e}</button>`).join('')}</div>
-    <p class="section-label" style="margin-top:1rem">Escolha uma cor</p>
+    <p class="section-label">Escolha uma cor</p>
     <div class="color-grid">${colors.map((c) => `<button class="color-btn${G.user.avatarColor === c ? ' active' : ''}" style="background:${c}" onclick="setAvC('${c}',this)"></button>`).join('')}</div>
     <div style="text-align:center;margin-top:1.25rem">
-      <div class="avatar-circle" id="av-prev" style="background:${G.user.avatarColor || 'var(--rose)'};color:#fff;font-size:2rem;margin:0 auto .75rem">${G.user.avatarEmoji || esc(G.user.name[0])}</div>
+      <div class="avatar-circle" id="av-prev" style="background:${G.user.avatarColor || 'var(--rose)'};color:#fff;font-size:2rem;margin:0 auto .75rem">${esc(G.user.name[0].toUpperCase())}</div>
       <button class="btn btn-primary" onclick="saveAvatar()">Salvar Avatar</button>
     </div>
   </div>`);
-}
-function setAvE(e, btn) {
-  G.user.avatarEmoji = e;
-  $$('.emoji-btn').forEach((b) => b.classList.remove('active'));
-  btn?.classList.add('active');
-  const p = document.getElementById('av-prev');
-  if (p) p.textContent = e;
 }
 function setAvC(c, btn) {
   G.user.avatarColor = c;
@@ -138,21 +98,21 @@ function setAvC(c, btn) {
   if (p) p.style.background = c;
 }
 async function saveAvatar() {
-  await DB.updateUser(G.user.id, { avatarEmoji: G.user.avatarEmoji, avatarColor: G.user.avatarColor });
+  await DB.updateUser(G.user.id, { avatarColor: G.user.avatarColor });
   sessionStorage.setItem('aiq_u', JSON.stringify(G.user));
   document.querySelector('.modal-overlay')?.remove();
-  toast('Avatar atualizado! 🌸', 'success');
+  toast('Avatar atualizado!', 'success');
   updateNav();
   renderPerfil();
 }
 function openEditProfile() {
-  modal(`<div class="modal-header"><h3>✏️ Editar Perfil</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()">✕</button></div>
+  modal(`<div class="modal-header"><h3><svg class=ic><use href=#i-edit></use></svg> Editar Perfil</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
   <div class="modal-body">
     <div class="form-group"><label>Nome completo</label><input id="ep-n" value="${esc(G.user.name)}"/></div>
     <div class="form-group"><label>E-mail</label><input id="ep-e" type="email" value="${esc(G.user.email)}"/></div>
     <div class="form-group"><label>Telefone</label><input id="ep-p" value="${esc(G.user.phone || '')}" placeholder="(00) 00000-0000"/></div>
     <p class="error-msg hidden" id="ep-err"></p>
-    <button class="btn btn-primary btn-block mt-1" onclick="saveProfile()">💾 Salvar</button>
+    <button class="btn btn-primary btn-block mt-1" onclick="saveProfile()"><svg class=ic><use href=#i-save></use></svg> Salvar</button>
   </div>`);
 }
 async function saveProfile() {
@@ -176,17 +136,17 @@ async function saveProfile() {
   sessionStorage.setItem('aiq_u', JSON.stringify(G.user));
   updateNav();
   document.querySelector('.modal-overlay')?.remove();
-  toast('Perfil atualizado! ✅', 'success');
+  toast('Perfil atualizado!', 'success');
   renderPerfil();
 }
 function openChangePass() {
-  modal(`<div class="modal-header"><h3>🔑 Alterar Senha</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()">✕</button></div>
+  modal(`<div class="modal-header"><h3><svg class=ic><use href=#i-key></use></svg> Alterar Senha</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
   <div class="modal-body">
     <div class="form-group"><label>Senha Atual</label><input id="cp-o" type="password" placeholder="Sua senha atual"/></div>
     <div class="form-group"><label>Nova Senha</label><input id="cp-n" type="password" placeholder="Mínimo 6 caracteres"/></div>
     <div class="form-group"><label>Confirmar</label><input id="cp-c" type="password" placeholder="Repita a nova senha"/></div>
     <p class="error-msg hidden" id="cp-err"></p>
-    <button class="btn btn-primary btn-block mt-1" onclick="changePass()">🔑 Alterar</button>
+    <button class="btn btn-primary btn-block mt-1" onclick="changePass()"><svg class=ic><use href=#i-key></use></svg> Alterar</button>
   </div>`);
 }
 async function changePass() {
@@ -212,5 +172,5 @@ async function changePass() {
   }
   await DB.updateUser(G.user.id, { password: np });
   document.querySelector('.modal-overlay')?.remove();
-  toast('Senha alterada! 🔑', 'success');
+  toast('Senha alterada!', 'success');
 }
