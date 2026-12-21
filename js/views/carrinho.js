@@ -17,7 +17,7 @@ async function calcFrete(cep, subtotal) {
     const dLoja = await rLoja.json();
     const dCli = await rCliente.json();
     if (dLoja.erro || dCli.erro) return cfg.fixoDistante;
-    // Estimativa simples por cidade/UF (sem API de geolocalização) → tabela de frete
+    // Estimativa simples por cidade/UF (sem API de geolocalização) <svg class=ic><use href=#i-arrow-right></use></svg> tabela de frete
     return Calc.fretePorKm(Calc.estimarKm(dLoja, dCli), cfg.tabela);
   } catch (e) {
     return cfg.fixoDistante;
@@ -45,12 +45,12 @@ async function totaisAtuais(pagamento = G.delivery.pagamento) {
 async function renderCarrinho() {
   const app = document.getElementById('app');
   if (G.cart.length === 0 && G.cartStep !== 4) {
-    app.innerHTML = `<div class="view"><div class="empty-state"><div class="empty-icon">🛒</div><h2>Carrinho vazio</h2><p class="text-muted">Adicione produtos da nossa coleção!</p><button class="btn btn-primary mt-2" onclick="navigate('loja')">Ver Produtos</button></div></div>`;
+    app.innerHTML = `<div class="view"><div class="empty-state"><div class="empty-icon"><svg class=ic><use href=#i-cart></use></svg></div><h2>Carrinho vazio</h2><p class="text-muted">Adicione produtos da nossa coleção!</p><button class="btn btn-primary mt-2" onclick="navigate('loja')">Ver Produtos</button></div></div>`;
     return;
   }
   const labels = ['Carrinho', 'Entrega', 'Pagamento', 'Confirmação'];
   app.innerHTML = `<div class="view">
-    <div class="stepper">${labels.map((l, i) => `<div class="step-item ${G.cartStep === i + 1 ? 'active' : ''} ${G.cartStep > i + 1 ? 'done' : ''}"><div class="step-dot">${G.cartStep > i + 1 ? '✓' : i + 1}</div><span>${l}</span></div>${i < labels.length - 1 ? '<div class="step-line"></div>' : ''}`).join('')}</div>
+    <div class="stepper">${labels.map((l, i) => `<div class="step-item ${G.cartStep === i + 1 ? 'active' : ''} ${G.cartStep > i + 1 ? 'done' : ''}"><div class="step-dot">${G.cartStep > i + 1 ? '<svg class=ic><use href=#i-check></use></svg>' : i + 1}</div><span>${l}</span></div>${i < labels.length - 1 ? '<div class="step-line"></div>' : ''}`).join('')}</div>
     <div id="cart-panel" class="panel-in"></div>
   </div>`;
   await ({ 1: cartStep1, 2: cartStep2, 3: cartStep3, 4: cartStep4 }[G.cartStep] || cartStep1)();
@@ -81,7 +81,7 @@ async function cartStep1() {
   document.getElementById('cart-panel').innerHTML = `<div class="cart-layout">
   <div class="cart-main">
     <div class="card mb-1"><div class="card-body compact">
-      <div class="ws-bar-label">${isW ? `<strong style="color:var(--success)">🎉 Atacado ativo!</strong>` : `Falta <strong>${WS - n}</strong> peça(s) para atacado`}<span class="ws-counter">${n}/${WS}</span></div>
+      <div class="ws-bar-label">${isW ? `<strong style="color:var(--success)">Atacado ativo!</strong>` : `Falta <strong>${WS - n}</strong> peça(s) para atacado`}<span class="ws-counter">${n}/${WS}</span></div>
       <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
     </div></div>
     <div class="card mb-1">
@@ -90,16 +90,16 @@ async function cartStep1() {
           const price = isW ? item.product.priceWholesale : item.product.priceRetail;
           const eco = isW ? (item.product.priceRetail - item.product.priceWholesale) * item.qty : 0;
           const img = item.product.imageData || item.product.imageUrl;
-          return `<div class="cart-row"><div class="cart-thumb">${img ? `<img src="${img}"/>` : ''}</div><div class="cart-info"><p class="cart-name">${esc(item.product.name)}</p><p class="cart-sub">${esc(item.product.category || '')}</p><div class="cart-price-row"><span class="cart-price">${fmt(price)}<small>/un.</small></span>${isW ? `<span class="eco-badge">Eco. ${fmt(eco)}</span>` : ''}</div><div class="qty-row"><button class="qty-btn" onclick="cAdj(${item.product.id},-1)">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn" onclick="cAdj(${item.product.id},1)">+</button></div></div><div class="cart-subtotal"><p>${fmt(price * item.qty)}</p><button class="rm-btn" onclick="cRm(${item.product.id})">🗑️</button></div></div>`;
+          return `<div class="cart-row"><div class="cart-thumb">${img ? `<img src="${img}"/>` : ''}</div><div class="cart-info"><p class="cart-name">${esc(item.product.name)}</p><p class="cart-sub">${esc(item.product.category || '')}</p><div class="cart-price-row"><span class="cart-price">${fmt(price)}<small>/un.</small></span>${isW ? `<span class="eco-badge">Eco. ${fmt(eco)}</span>` : ''}</div><div class="qty-row"><button class="qty-btn" onclick="cAdj(${item.product.id},-1)">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn" onclick="cAdj(${item.product.id},1)">+</button></div></div><div class="cart-subtotal"><p>${fmt(price * item.qty)}</p><button class="rm-btn" onclick="cRm(${item.product.id})"><svg class=ic><use href=#i-trash></use></svg></button></div></div>`;
         })
         .join('')}
     </div>
     <div class="card"><div class="card-body compact">
-      <p class="section-label">🎟️ Cupom de desconto</p>
+      <p class="section-label"><svg class=ic><use href=#i-ticket></use></svg> Cupom de desconto</p>
       <p class="text-muted" style="font-size:.75rem;margin-bottom:.6rem">Se você possui um código de desconto, insira-o abaixo.</p>
       ${
         G.cupom
-          ? `<div class="cupom-active"><span>✓ ${G.cupom} — ${CUPONS[G.cupom].desc}</span><button onclick="G.cupom=null;cartStep1()">Remover</button></div>`
+          ? `<div class="cupom-active"><span><svg class=ic><use href=#i-check></use></svg> ${G.cupom} — ${CUPONS[G.cupom].desc}</span><button onclick="G.cupom=null;cartStep1()">Remover</button></div>`
           : `<div class="cupom-row"><input id="cupom-in" placeholder="Seu código de cupom"/><button class="btn btn-secondary btn-sm" onclick="applyCupom()">Aplicar</button></div>`
       }
     </div></div>
@@ -117,14 +117,14 @@ async function cartStep2() {
     <h3 style="margin-bottom:1.25rem">Como deseja receber?</h3>
     <div class="delivery-opts">
       <div class="delivery-card ${G.delivery.tipo === 'entrega' ? 'sel' : ''}" onclick="selDel('entrega',this)">
-        <span class="del-icon">🚚</span><p class="del-title">Entrega</p><p class="del-sub">Receba no seu endereço</p>
+        <span class="del-icon"><svg class=ic><use href=#i-truck></use></svg></span><p class="del-title">Entrega</p><p class="del-sub">Receba no seu endereço</p>
       </div>
       <div class="delivery-card ${G.delivery.tipo === 'retirada' ? 'sel' : ''}" onclick="selDel('retirada',this)">
-        <span class="del-icon">🏪</span><p class="del-title">Retirar na loja</p><p class="del-sub">Sem custo de frete</p>
+        <span class="del-icon"><svg class=ic><use href=#i-store></use></svg></span><p class="del-title">Retirar na loja</p><p class="del-sub">Sem custo de frete</p>
       </div>
     </div>
     <div id="addr-panel" style="${G.delivery.tipo === 'retirada' ? 'display:none' : ''}">
-      <p class="section-label" style="margin-top:1.25rem">📍 Endereço de entrega</p>
+      <p class="section-label" style="margin-top:1.25rem"><svg class=ic><use href=#i-pin></use></svg> Endereço de entrega</p>
       <div class="form-row">
         <div class="form-group"><label>CEP *</label><input id="a-cep" value="${e.cep || ''}" placeholder="00000-000" maxlength="9" oninput="this.value=this.value.replace(/\\D/g,'').replace(/^(\\d{5})(\\d)/,'$1-$2').slice(0,9);onCepChange(this.value)"/></div>
         <div class="form-group"><label>Número *</label><input id="a-num" value="${e.numero || ''}" placeholder="123"/></div>
@@ -139,12 +139,12 @@ async function cartStep2() {
       </div>
       <div class="form-group"><label>Complemento</label><input id="a-comp" value="${e.complemento || ''}" placeholder="Apto, bloco…"/></div>
       <div id="frete-preview" style="margin-top:.5rem;font-size:.85rem;color:var(--muted)">
-        ${e.cep ? `🚚 Frete estimado: <strong>${fmt(frete)}</strong>` : ''} 
+        ${e.cep ? `<svg class=ic><use href=#i-truck></use></svg> Frete estimado: <strong>${fmt(frete)}</strong>` : ''} 
       </div>
     </div>
     <div id="pickup-panel" style="${G.delivery.tipo === 'entrega' ? 'display:none' : ''}">
       <div class="info-box mt-2">
-        <p><strong>🏪 ${esc(STORE_CONFIG.name)}</strong></p>
+        <p><strong><svg class=ic><use href=#i-store></use></svg> ${esc(STORE_CONFIG.name)}</strong></p>
         <p style="font-size:.88rem;color:var(--muted);margin-top:.3rem">${esc(STORE_CONFIG.address.rua)}, ${esc(STORE_CONFIG.address.numero)} — ${esc(STORE_CONFIG.address.bairro)}<br/>${esc(FOOTER_CONFIG.horario)}</p>
       </div>
     </div>
@@ -174,7 +174,8 @@ async function onCepChange(cep) {
       const { sub } = calcCart();
       const fr = await calcFrete(cep, sub);
       const pv = document.getElementById('frete-preview');
-      if (pv) pv.innerHTML = `🚚 Frete estimado: <strong>${fr === 0 ? 'Grátis' : fmt(fr)}</strong>`;
+      if (pv)
+        pv.innerHTML = `<svg class=ic><use href=#i-truck></use></svg> Frete estimado: <strong>${fr === 0 ? 'Grátis' : fmt(fr)}</strong>`;
     }
   } catch (e) {}
 }
@@ -208,14 +209,14 @@ async function cartStep3() {
     <div class="card mb-1"><div class="card-body">
       <h3 style="margin-bottom:1.25rem">Forma de Pagamento</h3>
       <div class="pay-tabs" id="pay-tabs">
-        <button class="pay-tab${pago === 'debito' ? ' active' : ''}" onclick="selPay('debito',this)">💳 Débito <span class="pay-fee">+${(STORE_CONFIG.pagamento.debitoTaxa * 100).toFixed(0)}%</span></button>
-        <button class="pay-tab${pago === 'credito' ? ' active' : ''}" onclick="selPay('credito',this)">💳 Crédito <span class="pay-fee">+${(STORE_CONFIG.pagamento.creditoTaxa * 100).toFixed(0)}%</span></button>
-        <button class="pay-tab${pago === 'pix' ? ' active' : ''}" onclick="selPay('pix',this)">📱 PIX <span class="pay-fee" style="color:var(--success)">sem taxa</span></button>
+        <button class="pay-tab${pago === 'debito' ? ' active' : ''}" onclick="selPay('debito',this)"><svg class=ic><use href=#i-card></use></svg> Débito <span class="pay-fee">+${(STORE_CONFIG.pagamento.debitoTaxa * 100).toFixed(0)}%</span></button>
+        <button class="pay-tab${pago === 'credito' ? ' active' : ''}" onclick="selPay('credito',this)"><svg class=ic><use href=#i-card></use></svg> Crédito <span class="pay-fee">+${(STORE_CONFIG.pagamento.creditoTaxa * 100).toFixed(0)}%</span></button>
+        <button class="pay-tab${pago === 'pix' ? ' active' : ''}" onclick="selPay('pix',this)"><svg class=ic><use href=#i-phone></use></svg> PIX <span class="pay-fee" style="color:var(--success)">sem taxa</span></button>
       </div>
       <div id="pay-body" class="panel-in" style="margin-top:1.25rem"></div>
     </div></div>
     <div class="card"><div class="card-body compact">
-      <p class="section-label">📋 Resumo</p>
+      <p class="section-label"><svg class=ic><use href=#i-clipboard></use></svg> Resumo</p>
       ${G.cart
         .map((i) => {
           const p = isW ? i.product.priceWholesale : i.product.priceRetail;
@@ -233,7 +234,7 @@ async function cartStep3() {
       <p class="section-label">Total</p>
       <p class="big-total">${fmt(total)}</p>
       <div id="pay-confirm"></div>
-      <button class="btn btn-secondary btn-block mt-1" onclick="goStep(2)">← Voltar</button>
+      <button class="btn btn-secondary btn-block mt-1" onclick="goStep(2)"><svg class=ic><use href=#i-arrow-left></use></svg> Voltar</button>
     </div></div>
   </div>
   </div>`;
@@ -268,11 +269,11 @@ function renderPayBody(tipo, total) {
         <div class="form-group"><label>CVV *</label><input id="cc-cvv" type="password" placeholder="•••" maxlength="4" autocomplete="cc-csc"/></div>
       </div>
       ${isCred ? `<div class="form-group"><label>Parcelas</label><select id="cc-parc">${[1, 2, 3, 6, 12].map((n) => `<option value="${n}">${n}x de ${fmt(total / n)}${n <= 3 ? ' (sem juros)' : ' (com juros)'}</option>`).join('')}</select></div>` : ''}
-      <div class="info-box"><span>🔒</span> Dados protegidos com criptografia SSL</div>`;
+      <div class="info-box"><span><svg class=ic><use href=#i-lock></use></svg></span> Dados protegidos com criptografia SSL</div>`;
     setPayConfirm(tipo, total);
   } else {
     // PIX — usa configuração de js/config.js
-    // ✏️ Para mudar o QR Code, edite PIX_CONFIG em js/config.js
+    // <svg class=ic><use href=#i-edit></use></svg> Para mudar o QR Code, edite PIX_CONFIG em js/config.js
     // Payload "Copia e Cola" real (BR Code) com o valor do pedido — js/pix.js
     let code = '';
     try {
@@ -293,11 +294,11 @@ function renderPayBody(tipo, total) {
         code
           ? `<p style="font-size:.78rem;color:var(--muted);margin:.5rem 0 .3rem">PIX Copia e Cola</p>
       <div class="pix-key" style="word-break:break-all;font-size:.72rem;user-select:all">${esc(code)}</div>
-      <button class="btn btn-secondary btn-sm" style="margin:.5rem auto 0;display:block" onclick="navigator.clipboard?.writeText(G.pixCode).then(()=>toast('Código PIX copiado!','success'))">📋 Copiar código PIX</button>`
+      <button class="btn btn-secondary btn-sm" style="margin:.5rem auto 0;display:block" onclick="navigator.clipboard?.writeText(G.pixCode).then(()=>toast('Código PIX copiado!','success'))">Copiar código PIX</button>`
           : ''
       }
       <p style="margin-top:.75rem;font-weight:600;color:var(--success)">Valor: ${fmt(total)}</p>
-      <div class="info-box" style="margin-top:.75rem;text-align:left">💡 Após pagar, clique em "Já paguei". A loja confere o pagamento e confirma o seu pedido.</div>
+      <div class="info-box" style="margin-top:.75rem;text-align:left"><svg class=ic><use href=#i-info></use></svg> Após pagar, clique em "Já paguei". A loja confere o pagamento e confirma o seu pedido.</div>
     </div>`;
     setPayConfirm('pix', total);
   }
@@ -306,10 +307,10 @@ function setPayConfirm(tipo, total) {
   const el = document.getElementById('pay-confirm');
   if (!el) return;
   if (tipo === 'debito' || tipo === 'credito') {
-    el.innerHTML = `<button class="btn btn-primary btn-block mt-2" style="padding:.9rem;font-size:1rem" onclick="confirmarCartao()">💳 Pagar ${fmt(total)} e Confirmar</button>`;
+    el.innerHTML = `<button class="btn btn-primary btn-block mt-2" style="padding:.9rem;font-size:1rem" onclick="confirmarCartao()"><svg class=ic><use href=#i-card></use></svg> Pagar ${fmt(total)} e Confirmar</button>`;
   } else {
-    el.innerHTML = `<div class="info-box" style="margin-top:1rem;margin-bottom:.75rem">📲 Após realizar o PIX, confirme o pedido abaixo.</div>
-      <button class="btn btn-primary btn-block" style="padding:.9rem;font-size:1rem" onclick="confirmarPix()">✅ Já paguei — Enviar Pedido</button>`;
+    el.innerHTML = `<div class="info-box" style="margin-top:1rem;margin-bottom:.75rem"><svg class=ic><use href=#i-phone></use></svg> Após realizar o PIX, confirme o pedido abaixo.</div>
+      <button class="btn btn-primary btn-block" style="padding:.9rem;font-size:1rem" onclick="confirmarPix()"><svg class=ic><use href=#i-check></use></svg> Já paguei — Enviar Pedido</button>`;
   }
 }
 async function confirmarCartao() {
@@ -323,7 +324,7 @@ async function confirmarCartao() {
   }
   modal(
     `<div class="modal-body" style="text-align:center;padding:2.5rem">
-    <div style="font-size:2.5rem;margin-bottom:1rem">💳</div>
+    <div style="font-size:2.5rem;margin-bottom:1rem"><svg class=ic><use href=#i-card></use></svg></div>
     <h3>Processando pagamento…</h3>
     <p class="text-muted mt-1">Aguarde, confirmando com a operadora</p>
     <div class="pay-progress"><div class="pay-fill"></div></div>
@@ -375,8 +376,8 @@ async function finalizarPedido(paymentConfirmed = false) {
   // Mensagem sistema no chat
   const endStr =
     G.delivery.tipo === 'retirada'
-      ? '🏪 Retirada na loja'
-      : `🚚 ${G.delivery.endereco.rua || ''},${G.delivery.endereco.numero || ''} — ${G.delivery.endereco.cidade || ''}`;
+      ? '<svg class=ic><use href=#i-store></use></svg> Retirada na loja'
+      : `<svg class=ic><use href=#i-truck></use></svg> ${G.delivery.endereco.rua || ''},${G.delivery.endereco.numero || ''} — ${G.delivery.endereco.cidade || ''}`;
   await DB.addMessage({
     orderId: id,
     type: 'system',
@@ -384,7 +385,7 @@ async function finalizarPedido(paymentConfirmed = false) {
     fromRole: 'sistema',
     fromId: null,
     readBy: [],
-    text: `🛍️ Nova compra!\n👤 ${G.user?.name || 'Visitante'}\n💰 Total: ${fmt(total)}\n💳 ${G.delivery.pagamento.toUpperCase()}\n${endStr}\n${isW ? '🏷️ ATACADO' : '🛍️ VAREJO'}\n📋 Status: ${paymentConfirmed ? 'Pagamento confirmado' : 'Aguardando confirmação'}`,
+    text: `Nova compra!\n${G.user?.name || 'Visitante'}\nTotal: ${fmt(total)}\n${G.delivery.pagamento.toUpperCase()}\n${endStr}\n${isW ? 'ATACADO' : 'VAREJO'}\nStatus: ${paymentConfirmed ? 'Pagamento confirmado' : 'Aguardando confirmação'}`,
   });
 
   G.cart = [];
@@ -408,10 +409,10 @@ function cartStep4() {
   }
   document.getElementById('cart-panel').innerHTML =
     `<div style="text-align:center;padding:3rem 1rem;animation:fadeUp .3s ease">
-    <div style="font-size:4rem;margin-bottom:1rem">🎉</div>
+    <div style="font-size:4rem;margin-bottom:1rem"></div>
     <h2>Pedido ${o.paymentConfirmed ? 'Confirmado' : 'Recebido'}!</h2>
     <p class="text-muted mt-1">Pedido #${o.id} · ${fmtDate(o.date)}</p>
-    ${!o.paymentConfirmed ? `<div class="info-box" style="max-width:460px;margin:1rem auto">⏳ Aguardando confirmação de pagamento. Nossa equipe irá verificar e atualizar seu pedido.</div>` : ''}
+    ${!o.paymentConfirmed ? `<div class="info-box" style="max-width:460px;margin:1rem auto"><svg class=ic><use href=#i-clock></use></svg> Aguardando confirmação de pagamento. Nossa equipe irá verificar e atualizar seu pedido.</div>` : ''}
     <div class="card mt-3" style="max-width:460px;margin:1.5rem auto 0;text-align:left"><div class="card-body">
       <p class="section-label">Resumo</p>
       ${(o.items || [])
@@ -424,35 +425,35 @@ function cartStep4() {
       <div class="sum-row"><span>Frete</span><span>${(o.frete || 0) === 0 ? 'Grátis' : fmt(o.frete)}</span></div>
       <div class="sum-total"><span>Total</span><span>${fmt(o.total)}</span></div>
       <div class="badge-row mt-2">
-        ${o.isWholesale ? '<span class="chip rose">🏷️ Atacado</span>' : '<span class="chip green">🛍️ Varejo</span>'}
-        <span class="chip gray">💳 ${(o.pagamento || '').toUpperCase()}</span>
-        <span class="chip gray">${o.entrega === 'retirada' ? '🏪 Retirada' : '🚚 Entrega'}</span>
+        ${o.isWholesale ? '<span class="chip rose"><svg class=ic><use href=#i-tag></use></svg> Atacado</span>' : '<span class="chip green"><svg class=ic><use href=#i-bag></use></svg> Varejo</span>'}
+        <span class="chip gray"><svg class=ic><use href=#i-card></use></svg> ${(o.pagamento || '').toUpperCase()}</span>
+        <span class="chip gray">${o.entrega === 'retirada' ? '<svg class=ic><use href=#i-store></use></svg> Retirada' : '<svg class=ic><use href=#i-truck></use></svg> Entrega'}</span>
       </div>
     </div></div>
-    <div class="card mt-2" style="max-width:460px;margin:.75rem auto;text-align:left"><div class="card-body"><p style="font-weight:600;margin-bottom:.4rem">💬 Fale com a loja</p><p class="text-muted" style="margin-bottom:.75rem;font-size:.88rem">Acompanhe seu pedido ou tire dúvidas.</p><button class="btn btn-primary btn-sm" onclick="openChat(${o.id})">Abrir Chat →</button></div></div>
-    <button class="btn btn-rose mt-3" onclick="G.cartStep=1;navigate('loja')">🌸 Continuar Comprando</button>
+    <div class="card mt-2" style="max-width:460px;margin:.75rem auto;text-align:left"><div class="card-body"><p style="font-weight:600;margin-bottom:.4rem"><svg class=ic><use href=#i-chat></use></svg> Fale com a loja</p><p class="text-muted" style="margin-bottom:.75rem;font-size:.88rem">Acompanhe seu pedido ou tire dúvidas.</p><button class="btn btn-primary btn-sm" onclick="openChat(${o.id})">Abrir Chat <svg class=ic><use href=#i-arrow-right></use></svg></button></div></div>
+    <button class="btn btn-rose mt-3" onclick="G.cartStep=1;navigate('loja')">Continuar Comprando</button>
   </div>`;
 }
 
 function sumCard(sub, isW, n, desc, frete, taxa, total, step) {
   return `<div class="cart-aside"><div class="card sticky-card"><div class="card-body">
     <p class="section-label">Resumo</p>
-    ${isW ? `<div class="ws-badge-active">🏷️ Preço de atacado ativo!</div>` : ''}
+    ${isW ? `<div class="ws-badge-active"><svg class=ic><use href=#i-tag></use></svg> Preço de atacado ativo!</div>` : ''}
     <div class="sum-row"><span>Subtotal (${n} peças)</span><span>${fmt(sub)}</span></div>
     ${desc > 0 ? `<div class="sum-row green"><span>Cupom (${G.cupom})</span><span>-${fmt(desc)}</span></div>` : ''}
     <div class="sum-row"><span>Frete</span><span>${frete === 0 ? '<span class="chip green" style="font-size:.72rem">Grátis</span>' : fmt(frete)}</span></div>
     ${taxa > 0 ? `<div class="sum-row"><span>Taxa ${G.delivery.pagamento === 'debito' ? 'débito (3%)' : 'crédito (5%)'}</span><span>+${fmt(taxa)}</span></div>` : ''}
     ${sub < STORE_CONFIG.frete.freteGratisMinimoReais && frete > 0 && G.delivery.tipo !== 'retirada' ? `<p class="text-muted" style="font-size:.74rem;margin-top:-.1rem">Faltam ${fmt(STORE_CONFIG.frete.freteGratisMinimoReais - sub)} para frete grátis</p>` : ''}
     <div class="sum-total"><span>Total</span><span>${fmt(total)}</span></div>
-    <button class="btn btn-primary btn-block mt-3" style="padding:.85rem" onclick="goStep(${step + 1})">${step === 1 ? 'Continuar → Entrega' : step === 2 ? 'Continuar → Pagamento' : 'Finalizar'}</button>
-    ${step > 1 ? `<button class="btn btn-secondary btn-block mt-1" onclick="goStep(${step - 1})">← Voltar</button>` : ''}
-    <button class="btn btn-ghost btn-block mt-1" onclick="navigate('loja')" style="font-size:.82rem">← Continuar Comprando</button>
-    <div class="trust-row"><span>🔒 Seguro</span><span>🚚 Rápido</span><span>↩️ Troca</span></div>
+    <button class="btn btn-primary btn-block mt-3" style="padding:.85rem" onclick="goStep(${step + 1})">${step === 1 ? 'Continuar <svg class=ic><use href=#i-arrow-right></use></svg> Entrega' : step === 2 ? 'Continuar <svg class=ic><use href=#i-arrow-right></use></svg> Pagamento' : 'Finalizar'}</button>
+    ${step > 1 ? `<button class="btn btn-secondary btn-block mt-1" onclick="goStep(${step - 1})"><svg class=ic><use href=#i-arrow-left></use></svg> Voltar</button>` : ''}
+    <button class="btn btn-ghost btn-block mt-1" onclick="navigate('loja')" style="font-size:.82rem"><svg class=ic><use href=#i-arrow-left></use></svg> Continuar Comprando</button>
+    <div class="trust-row"><span><svg class=ic><use href=#i-lock></use></svg> Seguro</span><span><svg class=ic><use href=#i-truck></use></svg> Rápido</span><span><svg class=ic><use href=#i-arrow-left></use></svg> Troca</span></div>
   </div></div></div>`;
 }
 function applyCupom() {
   const v = (document.getElementById('cupom-in')?.value || '').toUpperCase().trim();
-  // ✏️ Os cupons estão definidos em js/config.js → CUPONS
+  // <svg class=ic><use href=#i-edit></use></svg> Os cupons estão definidos em js/config.js <svg class=ic><use href=#i-arrow-right></use></svg> CUPONS
   if (CUPONS[v]) {
     G.cupom = v;
     toast(`Cupom aplicado: ${CUPONS[v].desc}`, 'success');

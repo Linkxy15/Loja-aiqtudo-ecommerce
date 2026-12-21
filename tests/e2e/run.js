@@ -61,6 +61,10 @@ const ok = (cond, msg) => {
   ok((await page.locator('.product-card').count()) === 2, 'loja lista os 2 produtos');
   ok((await page.locator('.product-name b').count()) === 0, 'nome do produto é escapado (sem HTML injetado)');
 
+  const EMOJI = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u;
+  ok(!EMOJI.test(await page.locator('body').innerText()), 'vitrine sem emojis');
+  ok(!!(await page.evaluate(() => DB.findUserByEmail('cliente@aiqtudo.com'))), 'conta cliente de teste existe');
+
   // Busca: o campo mantém o foco enquanto se digita
   await page.click('#loja-busca');
   await page.keyboard.type('vest', { delay: 30 });

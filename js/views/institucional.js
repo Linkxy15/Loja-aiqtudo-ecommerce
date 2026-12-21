@@ -1,6 +1,6 @@
 // ================================================================
 //  PÁGINAS INSTITUCIONAIS — Política de Troca e Contato
-//  ✏️ Textos e prazos em js/config.js → POLITICA_CONFIG / STORE_CONFIG
+//  <svg class=ic><use href=#i-edit></use></svg> Textos e prazos em js/config.js <svg class=ic><use href=#i-arrow-right></use></svg> POLITICA_CONFIG / STORE_CONFIG
 // ================================================================
 async function renderPolitica() {
   const fill = (t) => t.replace(/\{(\w+)\}/g, (_, k) => POLITICA_CONFIG[k] ?? '');
@@ -38,12 +38,12 @@ async function renderContato() {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:start">
       <div class="card"><div class="card-body">
         <p class="section-label">Fale conosco</p>
-        ${STORE_CONFIG.phone ? `<p class="contact-line">📞 ${esc(STORE_CONFIG.phone)}</p>` : ''}
-        ${STORE_CONFIG.email ? `<p class="contact-line">📧 <a href="mailto:${esc(STORE_CONFIG.email)}">${esc(STORE_CONFIG.email)}</a></p>` : ''}
-        ${wa ? `<p class="contact-line">💬 <a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>` : ''}
-        <p class="contact-line">📷 <a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">${esc(STORE_CONFIG.instagram)}</a></p>
+        ${STORE_CONFIG.phone ? `<p class="contact-line"><svg class=ic><use href=#i-phone></use></svg> ${esc(STORE_CONFIG.phone)}</p>` : ''}
+        ${STORE_CONFIG.email ? `<p class="contact-line"><svg class=ic><use href=#i-mail></use></svg> <a href="mailto:${esc(STORE_CONFIG.email)}">${esc(STORE_CONFIG.email)}</a></p>` : ''}
+        ${wa ? `<p class="contact-line"><svg class=ic><use href=#i-whatsapp></use></svg> <a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>` : ''}
+        <p class="contact-line"><svg class=ic><use href=#i-instagram></use></svg> <a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">${esc(STORE_CONFIG.instagram)}</a></p>
         <p class="section-label" style="margin-top:1.25rem">Endereço</p>
-        <p class="contact-line">📍 ${esc(a.rua)}, ${esc(a.numero)} — ${esc(a.bairro)}<br/>${esc(a.cidade)}/${esc(a.estado)} · CEP ${esc(a.cep)}</p>
+        <p class="contact-line"><svg class=ic><use href=#i-pin></use></svg> ${esc(a.rua)}, ${esc(a.numero)} — ${esc(a.bairro)}<br/>${esc(a.cidade)}/${esc(a.estado)} · CEP ${esc(a.cep)}</p>
         <p class="section-label" style="margin-top:1.25rem">Horário de atendimento</p>
         <p class="contact-line" style="white-space:pre-line">${esc(FOOTER_CONFIG.horario)}</p>
       </div></div>
@@ -52,7 +52,7 @@ async function renderContato() {
         <p class="text-muted" style="font-size:.82rem;margin-bottom:.75rem">${waComTexto ? 'Ao enviar, abrimos o WhatsApp da loja com a sua mensagem pronta.' : 'Ao enviar, copiamos a sua mensagem e abrimos o WhatsApp da loja. É só colar na conversa.'}</p>
         <div class="form-group"><label>Seu nome</label><input id="ct-n" value="${esc(G.user?.name || '')}" placeholder="Como podemos te chamar?"/></div>
         <div class="form-group"><label>Mensagem</label><textarea id="ct-m" rows="4" placeholder="Escreva sua dúvida ou pedido…"></textarea></div>
-        <button class="btn btn-primary btn-block" onclick="enviarContato()">💬 Enviar pelo WhatsApp</button>
+        <button class="btn btn-primary btn-block" onclick="enviarContato()"><svg class=ic><use href=#i-whatsapp></use></svg> Enviar pelo WhatsApp</button>
       </div></div>
     </div>
   </div>`;

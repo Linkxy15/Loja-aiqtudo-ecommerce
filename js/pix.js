@@ -1,7 +1,7 @@
 // ================================================================
 //  AIQTUDO — PIX "Copia e Cola" (BR Code estático, padrão EMV do Banco Central)
 //  Gera o payload que qualquer app de banco entende (QR Code ou colar o código).
-//  Configuração da chave: js/config.js → PIX_CONFIG
+//  Configuração da chave: js/config.js PIX_CONFIG
 // ================================================================
 const PIX = {
   // Remove acentos e caracteres fora do padrão aceito pelo BR Code

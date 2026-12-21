@@ -19,10 +19,10 @@ async function openChat(orderId) {
     `
     <div class="modal-header">
       <div>
-        <h3>💬 Chat — Pedido #${orderId}</h3>
+        <h3><svg class=ic><use href=#i-chat></use></svg> Chat — Pedido #${orderId}</h3>
         <p class="text-muted">${isDone ? `<span class="chip gray">Pedido ${order?.status}</span>` : 'Converse com a equipe da loja'}</p>
       </div>
-      <button class="btn-icon" onclick="this.closest('.modal-overlay').remove()">✕</button>
+      <button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button>
     </div>
     <div class="modal-body" style="padding-top:.5rem">
       <div id="chat-feed" class="chat-feed">${msgs.length === 0 ? '<p class="chat-empty">Sem mensagens. Inicie a conversa!</p>' : msgs.map((m) => chatBubble(m, u)).join('')}</div>
@@ -45,7 +45,7 @@ function chatBubble(m, u) {
   const isMe = u && m.fromId === u.id;
   const allRead = m.readBy && m.readBy.length > 1;
   return `<div class="chat-msg ${isMe ? 'me' : 'them'}">
-    <p class="chat-meta">${esc(m.from)} · ${new Date(m.date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${isMe && allRead ? ' · <span style="color:var(--success);font-size:.7rem">✓✓ Lido</span>' : isMe ? ' · <span style="color:var(--muted);font-size:.7rem">✓ Enviado</span>' : ''}</p>
+    <p class="chat-meta">${esc(m.from)} · ${new Date(m.date).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}${isMe && allRead ? ' · <span style="color:var(--success);font-size:.7rem"><svg class=ic><use href=#i-check></use></svg><svg class=ic><use href=#i-check></use></svg> Lido</span>' : isMe ? ' · <span style="color:var(--muted);font-size:.7rem"><svg class=ic><use href=#i-check></use></svg> Enviado</span>' : ''}</p>
     <div class="chat-bubble">${esc(m.text)}</div>
   </div>`;
 }

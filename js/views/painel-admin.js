@@ -11,17 +11,17 @@ async function renderAdmin() {
   <div class="panel-header">
     <div><h2 class="serif">Painel do Diretor</h2><p class="text-muted">Olá, ${esc(G.user.name.split(' ')[0])}</p></div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
-      <div class="sync-pill ${DB.isCloud() ? 'on' : 'off'}"><div class="sync-dot-sm"></div><span>${DB.isCloud() ? '☁️ Supabase ativo' : '💾 Banco local'}</span></div>
-      <button class="btn btn-secondary btn-sm" onclick="openSyncHelp()">🔄 Sincronização</button>
-      <button class="btn btn-secondary btn-sm" onclick="openEditProfile()">✏️ Meu Perfil</button>
+      <div class="sync-pill ${DB.isCloud() ? 'on' : 'off'}"><div class="sync-dot-sm"></div><span>${DB.isCloud() ? '<svg class=ic><use href=#i-cloud></use></svg> Supabase ativo' : '<svg class=ic><use href=#i-save></use></svg> Banco local'}</span></div>
+      <button class="btn btn-secondary btn-sm" onclick="openSyncHelp()"><svg class=ic><use href=#i-refresh></use></svg> Sincronização</button>
+      <button class="btn btn-secondary btn-sm" onclick="openEditProfile()"><svg class=ic><use href=#i-edit></use></svg> Meu Perfil</button>
     </div>
   </div>
   <div class="tab-bar">
-    <button class="tab-btn ${G.adminTab === 'dashboard' ? 'active' : ''}" data-tab="dashboard" onclick="setAdminTab('dashboard')"><span class="tab-icon">📊</span>Relatórios</button>
-    <button class="tab-btn ${G.adminTab === 'pedidos' ? 'active' : ''}" data-tab="pedidos" onclick="setAdminTab('pedidos')"><span class="tab-icon">🧾</span>Pedidos</button>
-    <button class="tab-btn ${G.adminTab === 'concluidos' ? 'active' : ''}" data-tab="concluidos" onclick="setAdminTab('concluidos')"><span class="tab-icon">✅</span>Concluídos</button>
-    <button class="tab-btn ${G.adminTab === 'produtos' ? 'active' : ''}" data-tab="produtos" onclick="setAdminTab('produtos')"><span class="tab-icon">📦</span>Produtos</button>
-    <button class="tab-btn ${G.adminTab === 'usuarios' ? 'active' : ''}" data-tab="usuarios" onclick="setAdminTab('usuarios')"><span class="tab-icon">👥</span>Usuários</button>
+    <button class="tab-btn ${G.adminTab === 'dashboard' ? 'active' : ''}" data-tab="dashboard" onclick="setAdminTab('dashboard')"><span class="tab-icon"><svg class=ic><use href=#i-chart></use></svg></span>Relatórios</button>
+    <button class="tab-btn ${G.adminTab === 'pedidos' ? 'active' : ''}" data-tab="pedidos" onclick="setAdminTab('pedidos')"><span class="tab-icon"><svg class=ic><use href=#i-receipt></use></svg></span>Pedidos</button>
+    <button class="tab-btn ${G.adminTab === 'concluidos' ? 'active' : ''}" data-tab="concluidos" onclick="setAdminTab('concluidos')"><span class="tab-icon"><svg class=ic><use href=#i-check></use></svg></span>Concluídos</button>
+    <button class="tab-btn ${G.adminTab === 'produtos' ? 'active' : ''}" data-tab="produtos" onclick="setAdminTab('produtos')"><span class="tab-icon"><svg class=ic><use href=#i-box></use></svg></span>Produtos</button>
+    <button class="tab-btn ${G.adminTab === 'usuarios' ? 'active' : ''}" data-tab="usuarios" onclick="setAdminTab('usuarios')"><span class="tab-icon"><svg class=ic><use href=#i-users></use></svg></span>Usuários</button>
   </div>
   <div id="admin-body" class="panel-in"></div>
   </div>`;
@@ -81,13 +81,13 @@ function renderAdminBody(orders, products, users) {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
       <!-- Mais vendidos -->
       <div class="card"><div class="card-body">
-        <p class="section-label">🏆 Mais Vendidos</p>
+        <p class="section-label"><svg class=ic><use href=#i-star></use></svg> Mais Vendidos</p>
         ${top.length === 0 ? '<p class="text-muted">Nenhuma venda ainda.</p>' : `<div class="bar-chart">${top.map((p) => `<div class="bar-row"><span class="bar-lbl" title="${esc(p.name)}">${esc(p.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round(((p.salesCount || 0) / maxS) * 100)}%"></div></div><span class="bar-val">${p.salesCount || 0}</span></div>`).join('')}</div>`}
       </div></div>
 
       <!-- KPIs operacionais -->
       <div class="card"><div class="card-body">
-        <p class="section-label">📈 Operacional</p>
+        <p class="section-label"><svg class=ic><use href=#i-chart></use></svg> Operacional</p>
         <div class="kpi-list">
           <div class="kpi-row"><span>Produtos ativos</span><strong>${products.filter((p) => p.active !== false).length}</strong></div>
           <div class="kpi-row warn"><span>Estoque crítico (&lt;5)</span><strong>${products.filter((p) => (p.stock || 0) < 5 && p.active !== false).length}</strong></div>
@@ -103,7 +103,7 @@ function renderAdminBody(orders, products, users) {
     <!-- Status dos pedidos -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
       <div class="card"><div class="card-body">
-        <p class="section-label">📊 Pedidos por Status</p>
+        <p class="section-label"><svg class=ic><use href=#i-chart></use></svg> Pedidos por Status</p>
         <div class="bar-chart">
           ${Object.entries(byStatus)
             .sort((a, b) => b[1] - a[1])
@@ -115,7 +115,7 @@ function renderAdminBody(orders, products, users) {
         </div>
       </div></div>
       <div class="card"><div class="card-body">
-        <p class="section-label">💳 Receita por Pagamento</p>
+        <p class="section-label"><svg class=ic><use href=#i-card></use></svg> Receita por Pagamento</p>
         <div class="kpi-list">
           ${['pix', 'debito', 'credito']
             .map((m) => {
@@ -130,7 +130,7 @@ function renderAdminBody(orders, products, users) {
 
     <!-- Últimos pedidos -->
     <div class="card"><div class="card-body">
-      <p class="section-label">📋 Últimos Pedidos</p>
+      <p class="section-label"><svg class=ic><use href=#i-clipboard></use></svg> Últimos Pedidos</p>
       ${
         orders.length === 0
           ? '<p class="text-muted">Nenhum pedido ainda.</p>'
@@ -138,7 +138,7 @@ function renderAdminBody(orders, products, users) {
               .slice(0, 10)
               .map(
                 (o) =>
-                  `<tr><td class="mono">#${o.id}</td><td>${esc(o.userName)}</td><td><strong>${fmt(o.total || 0)}</strong></td><td><span class="chip ${o.isWholesale ? 'rose' : 'green'}">${o.isWholesale ? 'Atacado' : 'Varejo'}</span></td><td>${(o.pagamento || '—').toUpperCase()}</td><td style="font-size:.82rem">${new Date(o.date).toLocaleDateString('pt-BR')}</td><td><span class="chip gray">${o.status}</span></td><td>${o.paymentConfirmed ? '<span class="chip green">✅</span>' : '<span class="chip warn">⏳</span>'}</td></tr>`,
+                  `<tr><td class="mono">#${o.id}</td><td>${esc(o.userName)}</td><td><strong>${fmt(o.total || 0)}</strong></td><td><span class="chip ${o.isWholesale ? 'rose' : 'green'}">${o.isWholesale ? 'Atacado' : 'Varejo'}</span></td><td>${(o.pagamento || '—').toUpperCase()}</td><td style="font-size:.82rem">${new Date(o.date).toLocaleDateString('pt-BR')}</td><td><span class="chip gray">${o.status}</span></td><td>${o.paymentConfirmed ? '<span class="chip green"><svg class=ic><use href=#i-check></use></svg></span>' : '<span class="chip warn"><svg class=ic><use href=#i-clock></use></svg></span>'}</td></tr>`,
               )
               .join('')}</tbody></table></div>`
       }
@@ -153,7 +153,7 @@ function renderAdminBody(orders, products, users) {
         <p class="section-label">${G.adminTab === 'pedidos' ? 'Pedidos Ativos' : 'Pedidos Concluídos'} (${list.length})</p>
         <div style="display:flex;gap:.4rem"><span class="chip rose">${list.filter((o) => o.isWholesale).length} atacado</span><span class="chip green">${list.filter((o) => !o.isWholesale).length} varejo</span></div>
       </div>
-      ${list.length === 0 ? '<p class="text-muted">Nenhum pedido nesta aba.</p>' : `<div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Cliente</th><th>Peças</th><th>Tipo</th><th>Pagamento</th><th>Entrega</th><th>Total</th><th>Data</th><th>Status</th><th>Pago</th></tr></thead><tbody>${list.map((o) => `<tr><td class="mono">#${o.id}</td><td>${esc(o.userName)}</td><td>${o.totalItems || 0}</td><td><span class="chip ${o.isWholesale ? 'rose' : 'green'}">${o.isWholesale ? 'Atacado' : 'Varejo'}</span></td><td>${(o.pagamento || '—').toUpperCase()}</td><td>${o.entrega === 'retirada' ? '🏪 Retirada' : '🚚 Entrega'}</td><td><strong>${fmt(o.total || 0)}</strong></td><td style="font-size:.82rem">${new Date(o.date).toLocaleDateString('pt-BR')}</td><td><span class="chip gray">${o.status}</span></td><td>${o.paymentConfirmed ? '<span class="chip green">✅</span>' : '<span class="chip warn">⏳</span>'}</td></tr>`).join('')}</tbody></table></div>`}
+      ${list.length === 0 ? '<p class="text-muted">Nenhum pedido nesta aba.</p>' : `<div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Cliente</th><th>Peças</th><th>Tipo</th><th>Pagamento</th><th>Entrega</th><th>Total</th><th>Data</th><th>Status</th><th>Pago</th></tr></thead><tbody>${list.map((o) => `<tr><td class="mono">#${o.id}</td><td>${esc(o.userName)}</td><td>${o.totalItems || 0}</td><td><span class="chip ${o.isWholesale ? 'rose' : 'green'}">${o.isWholesale ? 'Atacado' : 'Varejo'}</span></td><td>${(o.pagamento || '—').toUpperCase()}</td><td>${o.entrega === 'retirada' ? '<svg class=ic><use href=#i-store></use></svg> Retirada' : '<svg class=ic><use href=#i-truck></use></svg> Entrega'}</td><td><strong>${fmt(o.total || 0)}</strong></td><td style="font-size:.82rem">${new Date(o.date).toLocaleDateString('pt-BR')}</td><td><span class="chip gray">${o.status}</span></td><td>${o.paymentConfirmed ? '<span class="chip green"><svg class=ic><use href=#i-check></use></svg></span>' : '<span class="chip warn"><svg class=ic><use href=#i-clock></use></svg></span>'}</td></tr>`).join('')}</tbody></table></div>`}
     </div></div>`;
   } else if (G.adminTab === 'produtos') {
     el.innerHTML = `<div class="card"><div class="card-body">
@@ -166,7 +166,7 @@ function renderAdminBody(orders, products, users) {
               .sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0))
               .map(
                 (p) =>
-                  `<tr><td><div class="prod-name-cell"><div class="prod-thumb">${p.imageData || p.imageUrl ? `<img src="${p.imageData || p.imageUrl}"/>` : '👗'}</div><span>${esc(p.name)}</span></div></td><td>${esc(p.category || '—')}</td><td><strong>${p.salesCount || 0}</strong></td><td class="${(p.stock || 0) < 5 ? 'danger-text' : ''}">${p.stock || 0}</td><td>${fmt(p.priceRetail || 0)}</td><td>${fmt(p.priceWholesale || 0)}</td><td>${fmt((p.salesCount || 0) * (p.priceRetail || 0))}</td><td><span class="status-dot ${p.active !== false ? 'on' : 'off'}">${p.active !== false ? 'Ativo' : 'Inativo'}</span></td></tr>`,
+                  `<tr><td><div class="prod-name-cell"><div class="prod-thumb">${p.imageData || p.imageUrl ? `<img src="${p.imageData || p.imageUrl}"/>` : '<svg class=ic><use href=#i-shirt></use></svg>'}</div><span>${esc(p.name)}</span></div></td><td>${esc(p.category || '—')}</td><td><strong>${p.salesCount || 0}</strong></td><td class="${(p.stock || 0) < 5 ? 'danger-text' : ''}">${p.stock || 0}</td><td>${fmt(p.priceRetail || 0)}</td><td>${fmt(p.priceWholesale || 0)}</td><td>${fmt((p.salesCount || 0) * (p.priceRetail || 0))}</td><td><span class="status-dot ${p.active !== false ? 'on' : 'off'}">${p.active !== false ? 'Ativo' : 'Inativo'}</span></td></tr>`,
               )
               .join('')
       }</tbody>
@@ -179,11 +179,11 @@ function renderAdminBody(orders, products, users) {
         <p class="section-label">Usuários do Sistema</p>
         <button class="btn btn-primary btn-sm" onclick="openAddUser()">+ Novo usuário</button>
       </div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Acesso</th><th>Ações</th></tr></thead><tbody>${users.map((u) => `<tr><td>${esc(u.name)}${u.isDefault ? ` <span style="font-size:.7rem;color:var(--muted)">(padrão)</span>` : ''}</td><td style="font-size:.84rem">${esc(u.email)}</td><td><span class="role-badge ${u.role === 'admin' ? 'rose' : u.role === 'funcionario' ? 'warn' : 'green'}">${u.role === 'admin' ? '👑 Diretor' : u.role === 'funcionario' ? '📦 Funcionário' : '🛍️ Cliente'}</span></td><td class="actions-cell"><button class="btn btn-secondary btn-xs" onclick="openEditUser(${u.id})">✏️</button>${u.id !== G.user?.id ? `<button class="btn btn-danger btn-xs" onclick="deleteUser(${u.id})">🗑️</button>` : '<span class="text-muted" style="font-size:.75rem">Você</span>'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Acesso</th><th>Ações</th></tr></thead><tbody>${users.map((u) => `<tr><td>${esc(u.name)}${u.isDefault ? ` <span style="font-size:.7rem;color:var(--muted)">(padrão)</span>` : ''}</td><td style="font-size:.84rem">${esc(u.email)}</td><td><span class="role-badge ${u.role === 'admin' ? 'rose' : u.role === 'funcionario' ? 'warn' : 'green'}">${u.role === 'admin' ? '<svg class=ic><use href=#i-star></use></svg> Diretor' : u.role === 'funcionario' ? '<svg class=ic><use href=#i-box></use></svg> Funcionário' : '<svg class=ic><use href=#i-bag></use></svg> Cliente'}</span></td><td class="actions-cell"><button class="btn btn-secondary btn-xs" onclick="openEditUser(${u.id})"><svg class=ic><use href=#i-edit></use></svg></button>${u.id !== G.user?.id ? `<button class="btn btn-danger btn-xs" onclick="deleteUser(${u.id})"><svg class=ic><use href=#i-trash></use></svg></button>` : '<span class="text-muted" style="font-size:.75rem">Você</span>'}</td></tr>`).join('')}</tbody></table></div>
     </div></div>
     <div style="display:flex;flex-direction:column;gap:1rem">
       <div class="sync-panel">
-        <div class="sync-panel-header"><span style="font-size:1.3rem">${DB.isCloud() ? '☁️' : '💾'}</span><div>
+        <div class="sync-panel-header"><span style="font-size:1.3rem">${DB.isCloud() ? '<svg class=ic><use href=#i-cloud></use></svg>' : '<svg class=ic><use href=#i-save></use></svg>'}</span><div>
           <p style="font-weight:600;font-size:.9rem">${DB.isCloud() ? 'Supabase (Cloud)' : 'Banco Local'}</p>
           <div class="sync-pill ${DB.isCloud() ? 'on' : 'off'}" style="margin-top:.2rem"><div class="sync-dot-sm"></div><span style="font-size:.78rem">${DB.isCloud() ? 'Cross-browser ativo' : 'Apenas neste navegador'}</span></div>
         </div></div>
@@ -192,13 +192,13 @@ function renderAdminBody(orders, products, users) {
             ? `<p class="text-muted" style="font-size:.8rem;margin-bottom:.85rem">Dados em nuvem — qualquer navegador acessa os mesmos dados em tempo real.</p>`
             : `<p class="text-muted" style="font-size:.8rem;margin-bottom:.85rem">Configure o Supabase em <code>js/config.js</code> para sincronizar entre navegadores.<br/>Veja o arquivo <code>SUPABASE_SETUP.sql</code>.</p>`
         }
-        <button class="btn btn-${DB.isCloud() ? 'secondary' : 'primary'} btn-sm btn-block" onclick="openSyncHelp()">📖 ${DB.isCloud() ? 'Ver configuração' : 'Como configurar'}</button>
+        <button class="btn btn-${DB.isCloud() ? 'secondary' : 'primary'} btn-sm btn-block" onclick="openSyncHelp()"><svg class=ic><use href=#i-clipboard></use></svg> ${DB.isCloud() ? 'Ver configuração' : 'Como configurar'}</button>
       </div>
       <div class="card"><div class="card-body">
-        <p class="section-label">📦 Backup Manual</p>
+        <p class="section-label"><svg class=ic><use href=#i-box></use></svg> Backup Manual</p>
         <div style="display:flex;flex-direction:column;gap:.5rem">
-          <button class="btn btn-secondary btn-sm" onclick="exportBak()">⬇️ Exportar backup</button>
-          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('bk-fi').click()">⬆️ Importar backup</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportBak()"><svg class=ic><use href=#i-download></use></svg> Exportar backup</button>
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('bk-fi').click()"><svg class=ic><use href=#i-upload></use></svg> Importar backup</button>
           <input id="bk-fi" type="file" accept=".json" style="display:none" onchange="importBak(this)"/>
         </div>
       </div></div>
@@ -209,7 +209,7 @@ function renderAdminBody(orders, products, users) {
 // Users CRUD (admin)
 function openAddUser() {
   modal(
-    `<div class="modal-header"><h3>Novo Usuário</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()">✕</button></div><div class="modal-body"><div class="form-group"><label>Nome *</label><input id="nu-n" placeholder="Nome completo"/></div><div class="form-group"><label>E-mail *</label><input id="nu-e" type="email" placeholder="email@exemplo.com"/></div><div class="form-group"><label>Senha *</label><input id="nu-p" type="password" placeholder="Mínimo 6 caracteres"/></div><div class="form-group"><label>Acesso</label><select id="nu-r"><option value="cliente">🛍️ Cliente</option><option value="funcionario">📦 Funcionário</option><option value="admin">👑 Diretor</option></select></div><p class="error-msg hidden" id="nu-err"></p><button class="btn btn-primary btn-block mt-1" onclick="addUser()">Criar</button></div>`,
+    `<div class="modal-header"><h3>Novo Usuário</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div><div class="modal-body"><div class="form-group"><label>Nome *</label><input id="nu-n" placeholder="Nome completo"/></div><div class="form-group"><label>E-mail *</label><input id="nu-e" type="email" placeholder="email@exemplo.com"/></div><div class="form-group"><label>Senha *</label><input id="nu-p" type="password" placeholder="Mínimo 6 caracteres"/></div><div class="form-group"><label>Acesso</label><select id="nu-r"><option value="cliente">Cliente</option><option value="funcionario">Funcionário</option><option value="admin">Diretor</option></select></div><p class="error-msg hidden" id="nu-err"></p><button class="btn btn-primary btn-block mt-1" onclick="addUser()">Criar</button></div>`,
   );
 }
 async function addUser() {
@@ -238,7 +238,7 @@ async function openEditUser(id) {
   const u = users.find((x) => x.id === id);
   if (!u) return;
   modal(
-    `<div class="modal-header"><h3>Editar Usuário</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()">✕</button></div><div class="modal-body"><div class="form-group"><label>Nome</label><input id="eu-n" value="${esc(u.name)}"/></div><div class="form-group"><label>E-mail</label><input id="eu-e" type="email" value="${esc(u.email)}"/></div><div class="form-group"><label>Acesso</label><select id="eu-r"><option value="cliente" ${u.role === 'cliente' ? 'selected' : ''}>🛍️ Cliente</option><option value="funcionario" ${u.role === 'funcionario' ? 'selected' : ''}>📦 Funcionário</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>👑 Diretor</option></select></div><div class="form-group"><label>Nova Senha (opcional)</label><input id="eu-p" type="password" placeholder="Deixe em branco para manter"/></div><p class="error-msg hidden" id="eu-err"></p><button class="btn btn-primary btn-block" onclick="saveEditUser(${id})">💾 Salvar</button></div>`,
+    `<div class="modal-header"><h3>Editar Usuário</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div><div class="modal-body"><div class="form-group"><label>Nome</label><input id="eu-n" value="${esc(u.name)}"/></div><div class="form-group"><label>E-mail</label><input id="eu-e" type="email" value="${esc(u.email)}"/></div><div class="form-group"><label>Acesso</label><select id="eu-r"><option value="cliente" ${u.role === 'cliente' ? 'selected' : ''}>Cliente</option><option value="funcionario" ${u.role === 'funcionario' ? 'selected' : ''}>Funcionário</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Diretor</option></select></div><div class="form-group"><label>Nova Senha (opcional)</label><input id="eu-p" type="password" placeholder="Deixe em branco para manter"/></div><p class="error-msg hidden" id="eu-err"></p><button class="btn btn-primary btn-block" onclick="saveEditUser(${id})"><svg class=ic><use href=#i-save></use></svg> Salvar</button></div>`,
   );
 }
 async function saveEditUser(id) {
@@ -275,28 +275,28 @@ async function deleteUser(id) {
 // Sync help
 function openSyncHelp() {
   modal(
-    `<div class="modal-header"><h3>${DB.isCloud() ? 'Configuração Supabase' : 'Como configurar o Supabase'}</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()">✕</button></div>
+    `<div class="modal-header"><h3>${DB.isCloud() ? 'Configuração Supabase' : 'Como configurar o Supabase'}</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
   <div class="modal-body">
     ${
       DB.isCloud()
-        ? `<div class="sync-status-box on"><span style="font-size:1.4rem">☁️</span><div><p style="font-weight:600;color:var(--success)">Supabase configurado e ativo</p><p style="font-size:.82rem;color:var(--muted)">URL: ${SUPABASE_URL?.slice(0, 30)}...</p></div></div>`
+        ? `<div class="sync-status-box on"><span style="font-size:1.4rem"><svg class=ic><use href=#i-cloud></use></svg></span><div><p style="font-weight:600;color:var(--success)">Supabase configurado e ativo</p><p style="font-size:.82rem;color:var(--muted)">URL: ${SUPABASE_URL?.slice(0, 30)}...</p></div></div>`
         : `<div class="info-box" style="margin-bottom:1.25rem;font-size:.84rem">
-      <p style="font-weight:600;margin-bottom:.75rem">🚀 Configuração em 5 passos (gratuito)</p>
+      <p style="font-weight:600;margin-bottom:.75rem">Configuração em 5 passos (gratuito)</p>
       <ol style="padding-left:1.1rem;line-height:2.2;color:var(--muted)">
-        <li>Acesse <a href="https://supabase.com" target="_blank" style="color:var(--rose)">supabase.com</a> → <strong>Start your project</strong></li>
+        <li>Acesse <a href="https://supabase.com" target="_blank" style="color:var(--rose)">supabase.com</a> <svg class=ic><use href=#i-arrow-right></use></svg> <strong>Start your project</strong></li>
         <li>Crie um projeto (escolha a região mais próxima)</li>
-        <li>Vá em <strong>SQL Editor</strong> → copie e execute o conteúdo de <code>SUPABASE_SETUP.sql</code></li>
-        <li>Vá em <strong>Settings → API</strong> → copie "Project URL" e "anon public key"</li>
+        <li>Vá em <strong>SQL Editor</strong> <svg class=ic><use href=#i-arrow-right></use></svg> copie e execute o conteúdo de <code>SUPABASE_SETUP.sql</code></li>
+        <li>Vá em <strong>Settings <svg class=ic><use href=#i-arrow-right></use></svg> API</strong> <svg class=ic><use href=#i-arrow-right></use></svg> copie "Project URL" e "anon public key"</li>
         <li>Edite <code>js/config.js</code>: preencha <code>SUPABASE_URL</code> e <code>SUPABASE_ANON</code></li>
       </ol>
-      <p style="margin-top:.5rem">Após configurar, recarregue a página. ✅</p>
+      <p style="margin-top:.5rem">Após configurar, recarregue a página. <svg class=ic><use href=#i-check></use></svg></p>
     </div>`
     }
     <div class="card"><div class="card-body compact">
-      <p class="section-label">📦 Backup Manual</p>
+      <p class="section-label"><svg class=ic><use href=#i-box></use></svg> Backup Manual</p>
       <div style="display:flex;gap:.5rem">
-        <button class="btn btn-secondary btn-sm" style="flex:1" onclick="exportBak()">⬇️ Exportar</button>
-        <button class="btn btn-secondary btn-sm" style="flex:1" onclick="document.getElementById('sync-bk').click()">⬆️ Importar</button>
+        <button class="btn btn-secondary btn-sm" style="flex:1" onclick="exportBak()"><svg class=ic><use href=#i-download></use></svg> Exportar</button>
+        <button class="btn btn-secondary btn-sm" style="flex:1" onclick="document.getElementById('sync-bk').click()"><svg class=ic><use href=#i-upload></use></svg> Importar</button>
         <input id="sync-bk" type="file" accept=".json" style="display:none" onchange="importBak(this)"/>
       </div>
     </div></div>

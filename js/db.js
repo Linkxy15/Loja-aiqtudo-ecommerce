@@ -164,6 +164,15 @@ const DB = {
           is_default: true,
         });
       }
+      if (!(await SB.sel('users', 'email=eq.cliente@aiqtudo.com&limit=1')).length) {
+        await SB.ins('users', {
+          name: 'Cliente Teste',
+          email: 'cliente@aiqtudo.com',
+          password: btoa('cliente123'),
+          role: 'cliente',
+          is_default: true,
+        });
+      }
     } else {
       const us = await this._all('users');
       if (!us.some((u) => u.role === 'admin'))
@@ -184,10 +193,20 @@ const DB = {
           isDefault: true,
           createdAt: new Date().toISOString(),
         });
+      // Conta de teste para clientes (remover antes de vender de verdade)
+      if (!us.some((u) => u.email === 'cliente@aiqtudo.com'))
+        await this._add('users', {
+          name: 'Cliente Teste',
+          email: 'cliente@aiqtudo.com',
+          password: btoa('cliente123'),
+          role: 'cliente',
+          isDefault: true,
+          createdAt: new Date().toISOString(),
+        });
     }
   },
 
-  // ---- Normalização Supabase → camelCase ----
+  // ---- Normalização Supabase camelCase ----
   nu(u) {
     if (!u) return null;
     const r = {

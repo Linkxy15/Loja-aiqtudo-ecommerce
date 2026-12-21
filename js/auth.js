@@ -6,7 +6,7 @@ function openLoginModal(cb) {
   modal(`
     <div class="modal-header">
       <div><h3>Acesse sua conta</h3><p class="text-muted">Ou crie uma conta gratuita</p></div>
-      <button class="btn-icon" onclick="this.closest('.modal-overlay').remove()">✕</button>
+      <button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button>
     </div>
     <div class="modal-body">
       <div class="tab-switch" id="auth-sw">
@@ -79,7 +79,7 @@ function authOk(user) {
   document.querySelector('.modal-overlay')?.remove();
   updateNav();
   updateBadge();
-  toast(`Bem-vinda, ${esc(user.name.split(' ')[0])}! 🌸`, 'success');
+  toast(`Bem-vinda, ${esc(user.name.split(' ')[0])}!`, 'success');
   if (window._authCb) {
     const cb = window._authCb;
     window._authCb = null;
