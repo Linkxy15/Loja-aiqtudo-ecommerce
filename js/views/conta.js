@@ -67,7 +67,7 @@ function orderCard(o, faded = false) {
       <div><p class="serif" style="font-size:1rem">Pedido #${o.id}</p><p class="text-muted" style="font-size:.8rem">${fmtDate(o.date)}</p></div>
       <div style="text-align:right"><p style="font-weight:700;font-size:1rem">${fmt(o.total || 0)}</p><span class="order-status ${DONE_STATUS.includes(o.status) ? 'done' : ''}">${o.status}</span></div>
     </div>
-    <div class="order-items">${(o.items || []).map((i) => `<span class="item-pill">${esc(i.product.name)} ×${i.qty}</span>`).join('')}</div>
+    <div class="order-items">${(o.items || []).map((i) => `<span class="item-pill">${esc(i.product.name)}${i.size ? ` (${esc(i.size)})` : ''} ×${i.qty}</span>`).join('')}</div>
     <div class="order-footer">
       ${o.isWholesale ? '<span class="chip rose"><svg class=ic><use href=#i-tag></use></svg> Atacado</span>' : '<span class="chip green"><svg class=ic><use href=#i-bag></use></svg> Varejo</span>'}
       <span class="chip gray">${o.entrega === 'retirada' ? '<svg class=ic><use href=#i-store></use></svg> Retirada' : '<svg class=ic><use href=#i-truck></use></svg> Entrega'}</span>

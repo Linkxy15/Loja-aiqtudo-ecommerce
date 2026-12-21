@@ -5,6 +5,7 @@ let G = {
   user: null,
   products: [],
   cart: [],
+  tam: {}, // tamanho escolhido na vitrine, por id de produto
   view: '',
   cartStep: 1,
   funcTab: 'produtos',

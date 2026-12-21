@@ -42,17 +42,25 @@ async function renderLoja() {
   document.getElementById('app').innerHTML = `<div class="view">
 
   <!-- Abertura da vitrine -->
-  <section class="loja-hero">
-    <div class="hero-content">
-      <p class="hero-pre">Atacado e varejo</p>
-      <h1 class="hero-title">Moda feminina com <em>assinatura</em> própria</h1>
-      <p class="hero-sub">A partir de <strong>${WS} peças</strong> você garante o preço de atacado em toda a compra.</p>
-      ${active.length > 0 ? `<div class="hero-progress" id="hero-progress">${heroProgressoHTML()}</div>` : ''}
+  <section class="loja-hero${STORE_CONFIG.heroImage ? ' with-img' : ''}">
+    <div class="hero-main">
+      <p class="hero-pre">Atacado e varejo · Manaus</p>
+      <h1 class="hero-title">Moda feminina para vestir <em>todos os dias</em></h1>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="document.getElementById('filter-row')?.scrollIntoView({behavior:'smooth',block:'start'})">Ver a coleção</button>
+        <button class="btn btn-secondary" onclick="navigate('politica')">Política de troca</button>
+      </div>
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <span class="sw sw1"></span><span class="sw sw2"></span><span class="sw sw3"></span><span class="sw sw4"></span><span class="sw sw5"></span>
-      <span class="hero-tag">Manaus, AM</span>
-    </div>
+    ${STORE_CONFIG.heroImage ? `<img class="hero-img" src="${esc(STORE_CONFIG.heroImage)}" alt="Coleção AiqTudo"/>` : ''}
+    <ul class="hero-facts">
+      <li>
+        <strong>Preço de atacado</strong>
+        <span>A partir de ${WS} peças, em toda a compra.</span>
+        ${active.length > 0 ? `<div class="hero-progress" id="hero-progress">${heroProgressoHTML()}</div>` : ''}
+      </li>
+      <li><strong>Entrega ou retirada</strong><span>Receba em casa ou retire na loja, na Cidade Nova.</span></li>
+      <li><strong>Pague como preferir</strong><span>PIX sem taxa, débito ou crédito.</span></li>
+    </ul>
   </section>
 
   <!-- Filtros e busca -->
@@ -103,9 +111,10 @@ function prodCard(p) {
         <span class="price-label">varejo</span>
       </div>
       <div class="price-ws"><svg class=ic><use href=#i-tag></use></svg> ${fmt(p.priceWholesale || 0)} <span>atacado</span></div>
-      <p class="stock-label"><svg class=ic><use href=#i-box></use></svg> ${p.stock || 0} disp.${p.sizes ? ` · ${esc(p.sizes)}` : ''}</p>
+      <p class="stock-label"><svg class=ic><use href=#i-box></use></svg> ${p.stock || 0} disp.</p>
     </div>
     <div class="product-footer" onclick="event.stopPropagation()">
+      ${tamanhosHTML(p)}
       <div class="qty-row">
         <button class="qty-btn" onclick="adjQty(${p.id},-1)">−</button>
         <input class="qty-in" id="qty-${p.id}" type="number" value="1" min="1" max="${p.stock || 99}"/>
@@ -127,33 +136,61 @@ function adjQty(id, d, prefixo = 'qty') {
   inp.value = Math.max(1, Math.min((parseInt(inp.value) || 1) + d, p?.stock || 99));
 }
 
+// Seletor de tamanho (chips). O tamanho escolhido fica em G.tam[id] e vale para a grade e o detalhe.
+function tamanhosHTML(p) {
+  const lista = Calc.tamanhos(p);
+  if (!lista.length) return '';
+  return `<div class="size-row" role="group" aria-label="Tamanho">${lista
+    .map(
+      (t) =>
+        `<button type="button" class="size-chip${G.tam[p.id] === t ? ' active' : ''}" data-tam="${esc(t)}" onclick="escolherTam(${p.id},this.dataset.tam,this)">${esc(t)}</button>`,
+    )
+    .join('')}</div>`;
+}
+function escolherTam(id, tam, el) {
+  G.tam[id] = tam;
+  el.parentElement.querySelectorAll('.size-chip').forEach((b) => b.classList.toggle('active', b === el));
+  el.parentElement.classList.remove('size-missing');
+}
+
 async function addCart(id, prefixo = 'qty') {
   const inp = document.getElementById(`${prefixo}-${id}`);
   const qty = Math.max(1, inp ? parseInt(inp.value) || 1 : 1);
   const p = G.products.find((p) => p.id === id);
-  if (!p) return;
-  const ex = G.cart.find((i) => i.product.id === id);
-  // Estoque: o que já está no carrinho + o que está sendo adicionado não pode passar do disponível
+  if (!p) return false;
+  // Se o produto tem tamanhos, a pessoa precisa escolher um
+  const tamanhos = Calc.tamanhos(p);
+  const size = tamanhos.length ? G.tam[id] || '' : '';
+  if (tamanhos.length && !size) {
+    document.querySelectorAll('.size-row').forEach((r) => {
+      if (r.querySelector(`[onclick^="escolherTam(${id},"]`)) r.classList.add('size-missing');
+    });
+    toast('Escolha um tamanho antes de adicionar.', 'warn');
+    return false;
+  }
+  const ex = G.cart.find((i) => i.product.id === id && (i.size || '') === size);
+  // Estoque: tudo que já está no carrinho desse produto (em qualquer tamanho) + o novo não passa do disponível
   const stock = p.stock || 0,
-    jaNoCarrinho = ex ? ex.qty : 0;
+    jaNoCarrinho = G.cart.filter((i) => i.product.id === id).reduce((s, i) => s + i.qty, 0);
   if (stock <= 0) {
     toast('Produto esgotado.', 'warn');
-    return;
+    return false;
   }
   const pode = Math.min(qty, stock - jaNoCarrinho);
   if (pode <= 0) {
     toast(`Você já tem todas as ${stock} unidades disponíveis no carrinho.`, 'warn');
-    return;
+    return false;
   }
   if (ex) ex.qty += pode;
-  else G.cart.push({ product: p, qty: pode });
+  else G.cart.push({ product: p, qty: pode, size });
   await DB.saveCart(G.cart);
   updateNav();
   updateBadge();
   const prog = document.getElementById('hero-progress');
   if (prog) prog.innerHTML = heroProgressoHTML();
-  if (pode < qty) toast(`Só temos ${stock} unidade(s) — adicionamos ${pode}.`, 'warn');
+  if (pode < qty) toast(`Só temos ${stock} unidade(s): adicionamos ${pode}.`, 'warn');
   else toast(!G.user ? 'Adicionado! Faça login para finalizar' : 'Produto adicionado!', 'success');
+  return true;
 }
 
 // Confere o carrinho com o estoque ATUAL (busca de novo no banco).
@@ -183,14 +220,14 @@ function openProductDetail(id) {
       <p style="color:var(--muted);font-size:.9rem;margin-bottom:1rem;line-height:1.6">${esc(p.description || '')}</p>
       <div style="margin-bottom:.5rem"><span style="font-size:1.5rem;font-weight:700">${fmt(p.priceRetail || 0)}</span> <span style="color:var(--muted);font-size:.85rem">varejo</span></div>
       <div style="color:var(--success);font-weight:500;margin-bottom:1rem"><svg class=ic><use href=#i-tag></use></svg> ${fmt(p.priceWholesale || 0)} atacado (${STORE_CONFIG.wholesaleMinItems}+ peças)</div>
-      ${p.sizes ? `<p style="font-size:.85rem;color:var(--muted);margin-bottom:.75rem">Tamanhos: ${esc(p.sizes)}</p>` : ''}
+      ${Calc.tamanhos(p).length ? `<p class="section-label" style="margin-bottom:.4rem">Tamanho</p>${tamanhosHTML(p)}` : ''}
       <p style="font-size:.82rem;color:var(--muted);margin-bottom:1rem"><svg class=ic><use href=#i-box></use></svg> ${p.stock || 0} unidades disponíveis</p>
       <div class="qty-row" style="margin-bottom:.75rem">
         <button class="qty-btn" onclick="adjQty(${p.id},-1,'mqty')">−</button>
         <input class="qty-in" id="mqty-${p.id}" type="number" value="1" min="1" max="${p.stock || 99}"/>
         <button class="qty-btn" onclick="adjQty(${p.id},1,'mqty')">+</button>
       </div>
-      <button class="btn btn-primary btn-block" onclick="addCart(${p.id},'mqty');this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-cart></use></svg> Adicionar ao Carrinho</button>
+      <button class="btn btn-primary btn-block" onclick="addCart(${p.id},'mqty').then((ok) => ok && document.querySelector('.modal-overlay')?.remove())"><svg class=ic><use href=#i-cart></use></svg> Adicionar ao Carrinho</button>
     </div>
   </div>`,
     { lg: true },

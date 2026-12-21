@@ -57,14 +57,30 @@ const Calc = {
     return this.arred(sub + frete + taxa - desc);
   },
 
+  // Lista de tamanhos de um produto a partir do texto "P, M, G" (aceita vírgula, ponto e vírgula, barra)
+  tamanhos(produto) {
+    return String((produto && produto.sizes) || '')
+      .split(/[,;/]+/)
+      .map((t) => t.trim().toUpperCase())
+      .filter((t, i, a) => t && a.indexOf(t) === i);
+  },
+
+  // Chave de uma linha do carrinho: o mesmo produto em tamanhos diferentes são linhas diferentes
+  chave(item) {
+    return `${item.product.id}|${item.size || ''}`;
+  },
+
   // Confere o carrinho com o estoque atual. Não altera os argumentos.
-  // Remove itens esgotados/pausados, reduz quantidades e atualiza os dados do produto.
+  // O estoque é do produto (soma de todos os tamanhos). Remove itens esgotados/pausados,
+  // reduz quantidades e atualiza os dados do produto.
   ajustarEstoque(cart, produtos) {
     const avisos = [];
     const novo = [];
+    const usado = {};
     for (const item of cart) {
       const atual = produtos.find((p) => p.id === item.product.id);
-      const disp = atual && atual.active !== false ? atual.stock || 0 : 0;
+      const total = atual && atual.active !== false ? atual.stock || 0 : 0;
+      const disp = total - (usado[item.product.id] || 0);
       if (disp <= 0) {
         avisos.push(`"${item.product.name}" esgotou e saiu do carrinho.`);
         continue;
@@ -72,8 +88,9 @@ const Calc = {
       let qty = item.qty;
       if (qty > disp) {
         qty = disp;
-        avisos.push(`"${item.product.name}": só restam ${disp} unidade(s); ajustamos a quantidade.`);
+        avisos.push(`"${item.product.name}": só restam ${total} unidade(s); ajustamos a quantidade.`);
       }
+      usado[item.product.id] = (usado[item.product.id] || 0) + qty;
       novo.push({ ...item, qty, product: atual });
     }
     return { cart: novo, avisos };
@@ -84,6 +101,7 @@ const Calc = {
     const p = item.product;
     return {
       qty: item.qty,
+      size: item.size || '',
       product: {
         id: p.id,
         name: p.name,

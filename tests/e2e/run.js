@@ -103,8 +103,21 @@ const ok = (cond, msg) => {
   await page.click(`button[onclick="adjQty(${id},1,'mqty')"]`);
   ok((await page.inputValue(`#mqty-${id}`)) === '2', 'modal altera a própria quantidade');
   ok((await page.inputValue(`#qty-${id}`)) === '1', 'quantidade da grade não é afetada');
+  // Sem tamanho escolhido, não adiciona
   await page.click('.modal-overlay .btn-primary');
-  ok(await page.evaluate(() => G.cart[0]?.qty === 2), 'adiciona 2 do modal ao carrinho');
+  ok(await page.evaluate(() => G.cart.length === 0), 'sem tamanho escolhido não adiciona ao carrinho');
+  ok((await page.locator('.modal-overlay').count()) === 1, 'modal continua aberto pedindo o tamanho');
+  await page.click('.modal-overlay .size-chip[data-tam="M"]');
+  await page.click('.modal-overlay .btn-primary');
+  ok(await page.evaluate(() => G.cart[0]?.qty === 2 && G.cart[0]?.size === 'M'), 'adiciona 2 (tam. M) do modal ao carrinho');
+  // Outro tamanho do mesmo produto vira outra linha; o estoque soma as duas
+  const linhas = await page.evaluate(async (i) => {
+    G.tam[i] = 'P';
+    await addCart(i);
+    return { n: G.cart.length, total: G.cart.reduce((s, x) => s + x.qty, 0) };
+  }, id);
+  ok(linhas.n === 2 && linhas.total === 3, 'tamanho diferente vira linha separada no carrinho');
+  await page.evaluate(() => { G.cart = G.cart.filter((x) => x.size === 'M'); });
   await page.evaluate(() => document.querySelector('.modal-overlay')?.remove());
 
   // Cálculo: FRETE0 zera o frete, arredonda dinheiro
@@ -127,10 +140,11 @@ const ok = (cond, msg) => {
   // Excesso no carrinho é ajustado ao estoque
   const aj = await page.evaluate(async () => {
     G.cart[0].qty = 99;
+    G.cart.push({ product: G.cart[0].product, qty: 99, size: 'P' });
     const avisos = await validarEstoqueCarrinho();
-    return { qty: G.cart[0]?.qty, n: avisos.length };
+    return { qty: G.cart.reduce((s, x) => s + x.qty, 0), n: avisos.length };
   });
-  ok(aj.qty === 5 && aj.n === 1, 'carrinho é limitado ao estoque disponível');
+  ok(aj.qty === 5 && aj.n >= 1, 'carrinho é limitado ao estoque disponível (somando tamanhos)');
 
   // Pedido PIX nasce "Aguardando pagamento"; estoque baixa
   await page.evaluate(() => {
@@ -147,6 +161,7 @@ const ok = (cond, msg) => {
     ped && ped.status === 'Aguardando pagamento' && !ped.paymentConfirmed,
     'pedido PIX fica Aguardando pagamento',
   );
+  ok(ped.items[0].size === 'M', 'pedido guarda o tamanho escolhido');
   ok(!ped.items[0].product.imageData, 'pedido guarda item enxuto (sem imagem)');
   ok(
     (await page.evaluate((i) => DB.get('products', i).then((p) => p.stock), id)) === 3,
@@ -176,7 +191,7 @@ const ok = (cond, msg) => {
     await navigate('carrinho');
   });
   await page.waitForSelector('#cart-panel');
-  await page.evaluate(() => cAdj(G.cart[0].product.id, -1));
+  await page.evaluate(() => cAdj(Calc.chave(G.cart[0]), -1));
   await page.waitForTimeout(300);
   ok(/vazio/i.test(await page.locator('#app').innerText()), 'carrinho esvaziado mostra tela de vazio');
 
