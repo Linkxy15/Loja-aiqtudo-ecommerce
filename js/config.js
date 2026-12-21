@@ -88,8 +88,8 @@ const CUPONS = {
 // ----------------------------------------------------------------
 const PIX_CONFIG = {
   // Tipos de chave: 'cpf', 'cnpj', 'email', 'telefone', 'aleatoria'
-  tipo:  'email',
-  chave: 'pagamentos@aiqtudo.com',
+  tipo:  'telefone',
+  chave: '+5592985262103',   // celular da loja: +55 (92) 98526-2103
   nome:  'AiqTudo Moda',
   // O QR Code é gerado automaticamente a partir desta chave
   // Para usar um QR Code fixo (imagem), coloque a URL abaixo:
