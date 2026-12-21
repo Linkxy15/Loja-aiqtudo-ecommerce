@@ -115,3 +115,27 @@ const FOOTER_CONFIG = {
 
   copyright: `© ${new Date().getFullYear()} AiqTudo Moda Feminina. Todos os direitos reservados.`,
 };
+
+// ----------------------------------------------------------------
+//  🔁  POLÍTICA DE TROCA E DEVOLUÇÃO
+//  ✏️  Edite os prazos e textos abaixo. Os valores iniciais seguem o
+//  Código de Defesa do Consumidor (arrependimento em compras online:
+//  7 dias; produto com defeito: 30 dias). Revise com seu contador/advogado.
+// ----------------------------------------------------------------
+const POLITICA_CONFIG = {
+  diasArrependimento: 7,    // desistência de compra online (art. 49 do CDC)
+  diasDefeito:        30,   // troca por defeito de fabricação
+  diasTrocaTamanho:   15,   // troca por tamanho/modelo (prazo da loja, opcional)
+  itens: [
+    { titulo: 'Direito de arrependimento',
+      texto:  'Em compras feitas pelo site você pode desistir em até {diasArrependimento} dias corridos após o recebimento, sem precisar justificar. O valor pago é devolvido integralmente, incluindo o frete.' },
+    { titulo: 'Troca por tamanho ou modelo',
+      texto:  'Aceitamos trocas em até {diasTrocaTamanho} dias após o recebimento, desde que a peça esteja sem uso, sem lavagem, com etiqueta e na embalagem original.' },
+    { titulo: 'Produto com defeito',
+      texto:  'Se a peça chegar com defeito, avise em até {diasDefeito} dias. Fazemos a troca, o reparo ou a devolução do valor, conforme a sua escolha.' },
+    { titulo: 'Como solicitar',
+      texto:  'Abra o chat do seu pedido em "Minha Conta" ou fale conosco pelo WhatsApp informando o número do pedido. Nossa equipe orienta o envio ou a retirada da peça.' },
+    { titulo: 'Reembolso',
+      texto:  'O reembolso é feito pela mesma forma de pagamento usada na compra. No PIX, a devolução cai na conta de origem; no cartão, o prazo de estorno depende da operadora.' },
+  ],
+};

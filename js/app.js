@@ -52,6 +52,8 @@ let _navBusy = false;
 async function navigate(view, opts={}) {
   if (_navBusy) return; _navBusy = true;
   try {
+    // Rota desconhecida (ex.: #qualquercoisa) volta para a loja em vez de tela em branco
+    if (!['loja','carrinho','funcionario','admin','minhasconta','politica','contato'].includes(view)) view='loja';
     if (view==='admin'       && G.user?.role!=='admin')                          view='loja';
     if (view==='funcionario' && !['funcionario','admin'].includes(G.user?.role)) view='loja';
     if ((view==='carrinho'||view==='minhasconta') && !G.user) {
@@ -70,10 +72,10 @@ async function navigate(view, opts={}) {
     app.style.opacity   = '1';
     app.style.transform = 'translateY(0)';
     updateNav(); updateBadge();
-    const M = {loja:renderLoja,carrinho:renderCarrinho,funcionario:renderFunc,admin:renderAdmin,minhasconta:renderPerfil};
+    const M = {loja:renderLoja,carrinho:renderCarrinho,funcionario:renderFunc,admin:renderAdmin,minhasconta:renderPerfil,politica:renderPolitica,contato:renderContato};
     if (M[view]) await M[view]();
-    // Render footer only on loja
-    if (view === 'loja') renderFooter();
+    // Render footer only on loja e nas páginas institucionais
+    if (['loja','politica','contato'].includes(view)) renderFooter();
   } finally { _navBusy = false; }
 }
 window.addEventListener('hashchange', () => {
@@ -332,9 +334,35 @@ async function addCart(id){
   const inp=document.querySelector(`#qty-${id}`);const qty=inp?parseInt(inp.value)||1:1;
   const p=G.products.find(p=>p.id===id);if(!p)return;
   const ex=G.cart.find(i=>i.product.id===id);
+  // Estoque: soma do que já está no carrinho + o que está sendo adicionado não pode passar do disponível
+  const stock=p.stock||0, jaNoCarrinho=ex?ex.qty:0;
+  if(stock<=0){toast('Produto esgotado.','warn');return;}
+  if(jaNoCarrinho+qty>stock){
+    const pode=stock-jaNoCarrinho;
+    if(pode<=0){toast(`Você já tem todas as ${stock} unidades disponíveis no carrinho.`,'warn');return;}
+    toast(`Só temos ${stock} unidade(s) — adicionamos ${pode}.`,'warn');
+    if(ex)ex.qty+=pode;else G.cart.push({product:p,qty:pode});
+    await DB.saveCart(G.cart);updateNav();updateBadge();renderLoja();return;
+  }
   if(ex)ex.qty+=qty;else G.cart.push({product:p,qty});
   await DB.saveCart(G.cart);updateNav();updateBadge();renderLoja();
   toast(!G.user?'Adicionado! Faça login para finalizar':'Produto adicionado! 🛒','success');
+}
+
+// Confere o carrinho com o estoque ATUAL (busca de novo no banco).
+// Ajusta quantidades/remove itens sem estoque e devolve a lista de avisos.
+async function validarEstoqueCarrinho(){
+  G.products=await DB.getAllProducts();
+  const avisos=[];
+  for(const item of [...G.cart]){
+    const atual=G.products.find(p=>p.id===item.product.id);
+    const disp=atual&&atual.active!==false?(atual.stock||0):0;
+    if(disp<=0){G.cart=G.cart.filter(i=>i!==item);avisos.push(`"${item.product.name}" esgotou e saiu do carrinho.`);}
+    else if(item.qty>disp){item.qty=disp;avisos.push(`"${item.product.name}": só restam ${disp} unidade(s); ajustamos a quantidade.`);}
+    if(atual)item.product=atual;   // preços e dados atualizados
+  }
+  if(avisos.length)await DB.saveCart(G.cart);
+  return avisos;
 }
 
 // Modal detalhe do produto
@@ -417,6 +445,58 @@ function renderFooter(){
 }
 
 // ================================================================
+//  PÁGINAS INSTITUCIONAIS — Política de Troca e Contato
+//  ✏️ Textos e prazos em js/config.js → POLITICA_CONFIG / STORE_CONFIG
+// ================================================================
+async function renderPolitica(){
+  const fill = t => t.replace(/\{(\w+)\}/g, (_,k) => POLITICA_CONFIG[k] ?? '');
+  document.getElementById('app').innerHTML=`<div class="view">
+    <div class="panel-header"><div><h2 class="serif">Política de Troca e Devolução</h2><p class="text-muted">Compre com tranquilidade na ${esc(STORE_CONFIG.name)}</p></div></div>
+    <div class="card"><div class="card-body">
+      ${POLITICA_CONFIG.itens.map(i=>`<div style="margin-bottom:1.25rem">
+        <p class="section-label">${esc(i.titulo)}</p>
+        <p style="line-height:1.7;color:var(--muted)">${esc(fill(i.texto))}</p>
+      </div>`).join('')}
+      <div class="info-box"><p>Ficou com alguma dúvida? <a style="color:var(--rose);cursor:pointer" onclick="navigate('contato')">Fale com a gente</a>.</p></div>
+    </div></div>
+  </div>`;
+}
+
+async function renderContato(){
+  const a = STORE_CONFIG.address;
+  const ig = STORE_CONFIG.instagram.replace('@','');
+  document.getElementById('app').innerHTML=`<div class="view">
+    <div class="panel-header"><div><h2 class="serif">Contato</h2><p class="text-muted">Estamos prontas para atender você</p></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:start">
+      <div class="card"><div class="card-body">
+        <p class="section-label">Fale conosco</p>
+        <p class="footer-contact">📞 ${esc(STORE_CONFIG.phone)}</p>
+        <p class="footer-contact">📧 <a href="mailto:${esc(STORE_CONFIG.email)}">${esc(STORE_CONFIG.email)}</a></p>
+        <p class="footer-contact">💬 <a href="https://wa.me/${esc(STORE_CONFIG.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></p>
+        <p class="footer-contact">📷 <a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">${esc(STORE_CONFIG.instagram)}</a></p>
+        <p class="section-label" style="margin-top:1.25rem">Endereço</p>
+        <p class="footer-contact">📍 ${esc(a.rua)}, ${esc(a.numero)} — ${esc(a.bairro)}<br/>${esc(a.cidade)}/${esc(a.estado)} · CEP ${esc(a.cep)}</p>
+        <p class="section-label" style="margin-top:1.25rem">Horário de atendimento</p>
+        <p class="footer-contact" style="white-space:pre-line">${esc(FOOTER_CONFIG.horario)}</p>
+      </div></div>
+      <div class="card"><div class="card-body">
+        <p class="section-label">Envie uma mensagem</p>
+        <p class="text-muted" style="font-size:.82rem;margin-bottom:.75rem">Ao enviar, abrimos o WhatsApp da loja com a sua mensagem pronta.</p>
+        <div class="form-group"><label>Seu nome</label><input id="ct-n" value="${esc(G.user?.name||'')}" placeholder="Como podemos te chamar?"/></div>
+        <div class="form-group"><label>Mensagem</label><textarea id="ct-m" rows="4" placeholder="Escreva sua dúvida ou pedido…"></textarea></div>
+        <button class="btn btn-primary btn-block" onclick="enviarContato()">💬 Enviar pelo WhatsApp</button>
+      </div></div>
+    </div>
+  </div>`;
+}
+function enviarContato(){
+  const nome=(document.getElementById('ct-n')?.value||'').trim(), msg=(document.getElementById('ct-m')?.value||'').trim();
+  if(!nome||!msg){toast('Preencha seu nome e a mensagem.','warn');return;}
+  const txt=`Olá, sou ${nome}.\n${msg}`;
+  window.open(`https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(txt)}`,'_blank','noopener');
+}
+
+// ================================================================
 //  CARRINHO — 4 steps com cálculo de frete real
 // ================================================================
 function calcCart(){
@@ -451,6 +531,10 @@ async function renderCarrinho(){
   await ({1:cartStep1,2:cartStep2,3:cartStep3,4:cartStep4}[G.cartStep]||cartStep1)();
 }
 async function goStep(s){
+  if(s>G.cartStep&&s<=3){
+    const avisos=await validarEstoqueCarrinho();
+    if(avisos.length){avisos.forEach(a=>toast(a,'warn',6000));updateNav();updateBadge();G.cartStep=1;await renderCarrinho();return;}
+  }
   if(s===3&&G.cartStep===2&&!saveAddr())return;
   G.cartStep=s;await renderCarrinho();window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -622,14 +706,18 @@ function renderPayBody(tipo, total){
   } else {
     // PIX — usa configuração de js/config.js
     // ✏️ Para mudar o QR Code, edite PIX_CONFIG em js/config.js
+    // Payload "Copia e Cola" real (BR Code) com o valor do pedido — js/pix.js
+    let code='';
+    try{ code=PIX.payload(PIX_CONFIG,total,STORE_CONFIG.address.cidade); }catch(e){ console.error('PIX',e); }
     const qrUrl = PIX_CONFIG.qrCodeUrl ||
-      `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`${PIX_CONFIG.tipo.toUpperCase()}|${PIX_CONFIG.chave}|${total.toFixed(2)}|${PIX_CONFIG.nome}`)}`;
+      (code?`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(code)}`:'');
+    G.pixCode = code;
     el.innerHTML=`<div class="pix-box">
-      <p class="text-muted" style="margin-bottom:1rem">Escaneie o QR Code com seu banco ou copie a chave</p>
-      <div class="qr-frame"><img src="${qrUrl}" width="200" height="200" alt="QR Code PIX"/></div>
-      <p style="font-size:.78rem;color:var(--muted);margin:.5rem 0 .3rem">Chave PIX (${esc(PIX_CONFIG.tipo)})</p>
-      <div class="pix-key">${esc(PIX_CONFIG.chave)}</div>
-      <button class="btn btn-secondary btn-sm" style="margin:.5rem auto 0;display:block" onclick="navigator.clipboard?.writeText('${esc(PIX_CONFIG.chave)}').then(()=>toast('Chave copiada!','success'))">📋 Copiar chave PIX</button>
+      <p class="text-muted" style="margin-bottom:1rem">Escaneie o QR Code com seu banco ou use o PIX Copia e Cola</p>
+      ${qrUrl?`<div class="qr-frame"><img src="${qrUrl}" width="200" height="200" alt="QR Code PIX"/></div>`:'<p class="error-msg">PIX indisponível: chave não configurada.</p>'}
+      ${code?`<p style="font-size:.78rem;color:var(--muted);margin:.5rem 0 .3rem">PIX Copia e Cola</p>
+      <div class="pix-key" style="word-break:break-all;font-size:.72rem;user-select:all">${esc(code)}</div>
+      <button class="btn btn-secondary btn-sm" style="margin:.5rem auto 0;display:block" onclick="navigator.clipboard?.writeText(G.pixCode).then(()=>toast('Código PIX copiado!','success'))">📋 Copiar código PIX</button>`:''}
       <p style="margin-top:.75rem;font-weight:600;color:var(--success)">Valor: ${fmt(total)}</p>
       <div class="info-box" style="margin-top:.75rem;text-align:left">💡 Após pagar, clique em "Já paguei" abaixo para confirmar o pedido.</div>
     </div>`;
@@ -664,6 +752,12 @@ async function confirmarPix(){
 }
 
 async function finalizarPedido(paymentConfirmed=false){
+  // Última checagem de estoque antes de criar o pedido
+  const avisos=await validarEstoqueCarrinho();
+  if(avisos.length){
+    avisos.forEach(a=>toast(a,'warn',6000));
+    G.cartStep=1;updateNav();updateBadge();await renderCarrinho();return;
+  }
   const{sub,isW,n}=calcCart();
   const frete=await calcFreteAtual(sub);
   const taxa=calcTaxaPag(sub,G.delivery.pagamento);
@@ -745,7 +839,10 @@ function applyCupom(){
   if(CUPONS[v]){G.cupom=v;toast(`Cupom aplicado: ${CUPONS[v].desc}`,'success');cartStep1();}
   else toast('Cupom inválido ou expirado.','warn');
 }
-async function cAdj(id,d){const item=G.cart.find(i=>i.product.id===id);if(!item)return;item.qty=Math.max(0,item.qty+d);if(item.qty===0)G.cart=G.cart.filter(i=>i.product.id!==id);await DB.saveCart(G.cart);cartStep1();updateBadge();}
+async function cAdj(id,d){const item=G.cart.find(i=>i.product.id===id);if(!item)return;
+  const stock=G.products.find(p=>p.id===id)?.stock??item.product.stock??0;
+  if(d>0&&item.qty+d>stock){toast(`Só temos ${stock} unidade(s) disponíveis.`,'warn');return;}
+  item.qty=Math.max(0,item.qty+d);if(item.qty===0)G.cart=G.cart.filter(i=>i.product.id!==id);await DB.saveCart(G.cart);cartStep1();updateBadge();}
 async function cRm(id){G.cart=G.cart.filter(i=>i.product.id!==id);await DB.saveCart(G.cart);renderCarrinho();updateNav();updateBadge();}
 
 // ================================================================
