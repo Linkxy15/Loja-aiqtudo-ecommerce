@@ -65,13 +65,42 @@ const Calc = {
       .filter((t, i, a) => t && a.indexOf(t) === i);
   },
 
+  // Produto com estoque separado por tamanho? (p.sizeStock = { P: 3, M: 2, G: 0 })
+  porTamanho(p) {
+    return !!(p && p.sizeStock && typeof p.sizeStock === 'object' && Object.keys(p.sizeStock).length);
+  },
+  somaEstoque(sizeStock) {
+    return Object.values(sizeStock || {}).reduce((s, n) => s + (parseInt(n) || 0), 0);
+  },
+  // Estoque disponível: do tamanho, quando há estoque por tamanho; senão, o total do produto
+  estoqueDe(p, size) {
+    if (!p) return 0;
+    if (this.porTamanho(p)) return size ? parseInt(p.sizeStock[size]) || 0 : this.somaEstoque(p.sizeStock);
+    return parseInt(p.stock) || 0;
+  },
+  // Quanto desse produto (e tamanho, se o estoque for por tamanho) já está no carrinho
+  qtdNoCarrinho(cart, p, size) {
+    const porTam = this.porTamanho(p);
+    return cart
+      .filter((i) => i.product.id === p.id && (!porTam || (i.size || '') === (size || '')))
+      .reduce((s, i) => s + i.qty, 0);
+  },
+  // Aplica uma baixa (qty > 0) ou devolução (qty < 0) e devolve { stock, sizeStock }
+  baixaEstoque(p, size, qty) {
+    if (this.porTamanho(p) && size) {
+      const sizeStock = { ...p.sizeStock, [size]: Math.max(0, (parseInt(p.sizeStock[size]) || 0) - qty) };
+      return { stock: this.somaEstoque(sizeStock), sizeStock };
+    }
+    return { stock: Math.max(0, (parseInt(p.stock) || 0) - qty), sizeStock: p.sizeStock || {} };
+  },
+
   // Chave de uma linha do carrinho: o mesmo produto em tamanhos diferentes são linhas diferentes
   chave(item) {
     return `${item.product.id}|${item.size || ''}`;
   },
 
   // Confere o carrinho com o estoque atual. Não altera os argumentos.
-  // O estoque é do produto (soma de todos os tamanhos). Remove itens esgotados/pausados,
+  // Estoque por tamanho (ou do produto, se não houver). Remove itens esgotados/pausados,
   // reduz quantidades e atualiza os dados do produto.
   ajustarEstoque(cart, produtos) {
     const avisos = [];
@@ -79,18 +108,22 @@ const Calc = {
     const usado = {};
     for (const item of cart) {
       const atual = produtos.find((p) => p.id === item.product.id);
-      const total = atual && atual.active !== false ? atual.stock || 0 : 0;
-      const disp = total - (usado[item.product.id] || 0);
+      const ativo = atual && atual.active !== false;
+      const porTam = ativo && this.porTamanho(atual);
+      const k = porTam ? this.chave(item) : String(item.product.id);
+      const total = ativo ? this.estoqueDe(atual, porTam ? item.size || '' : '') : 0;
+      const disp = total - (usado[k] || 0);
+      const nome = item.size ? `${item.product.name} (${item.size})` : item.product.name;
       if (disp <= 0) {
-        avisos.push(`"${item.product.name}" esgotou e saiu do carrinho.`);
+        avisos.push(`"${nome}" esgotou e saiu do carrinho.`);
         continue;
       }
       let qty = item.qty;
       if (qty > disp) {
         qty = disp;
-        avisos.push(`"${item.product.name}": só restam ${total} unidade(s); ajustamos a quantidade.`);
+        avisos.push(`"${nome}": só restam ${total} unidade(s); ajustamos a quantidade.`);
       }
-      usado[item.product.id] = (usado[item.product.id] || 0) + qty;
+      usado[k] = (usado[k] || 0) + qty;
       novo.push({ ...item, qty, product: atual });
     }
     return { cart: novo, avisos };

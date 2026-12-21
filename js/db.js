@@ -200,6 +200,7 @@ const DB = {
       priceRetail: parseFloat(p.price_retail) || 0,
       priceWholesale: parseFloat(p.price_wholesale) || 0,
       stock: parseInt(p.stock) || 0,
+      sizeStock: p.size_stock && typeof p.size_stock === 'object' ? p.size_stock : {},
       sizes: p.sizes || '',
       imageUrl: p.image_url || '',
       imageData: p.image_data || '',
@@ -361,6 +362,7 @@ const DB = {
         price_retail: d.priceRetail,
         price_wholesale: d.priceWholesale,
         stock: d.stock || 0,
+        size_stock: d.sizeStock || {},
         sizes: d.sizes || '',
         image_url: d.imageUrl || '',
         image_data: d.imageData || '',
@@ -453,21 +455,26 @@ const DB = {
       await this._put('orders', o);
     }
   },
-  async updateProductStock(id, qty) {
+  // qty > 0 baixa o estoque (venda); qty < 0 devolve (cancelamento). size: tamanho, se houver.
+  async updateProductStock(id, qty, size = '') {
     if (SB.ok()) {
       const rows = await SB.sel('products', `id=eq.${id}&limit=1`);
       if (!rows.length) return;
-      const p = rows[0];
+      const p = this.np(rows[0]);
+      const b = Calc.baixaEstoque(p, size, qty);
       await SB.upd('products', id, {
-        stock: Math.max(0, (p.stock || 0) - qty),
-        sales_count: (p.sales_count || 0) + qty,
+        stock: b.stock,
+        size_stock: b.sizeStock,
+        sales_count: Math.max(0, (p.salesCount || 0) + qty),
       });
       return;
     }
     const p = await this._get('products', id);
     if (p) {
-      p.stock = Math.max(0, (p.stock || 0) - qty);
-      p.salesCount = (p.salesCount || 0) + qty;
+      const b = Calc.baixaEstoque(p, size, qty);
+      p.stock = b.stock;
+      p.sizeStock = b.sizeStock;
+      p.salesCount = Math.max(0, (p.salesCount || 0) + qty);
       await this._put('products', p);
     }
   },

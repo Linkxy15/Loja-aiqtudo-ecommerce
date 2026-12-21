@@ -141,7 +141,7 @@ async function updStatus(id, status) {
   // Cancelar devolve as peças ao estoque; sair de "Cancelado" tira de novo
   const sinal = status === 'Cancelado' ? -1 : o.status === 'Cancelado' ? 1 : 0;
   if (sinal !== 0) {
-    for (const i of o.items || []) await DB.updateProductStock(i.product.id, sinal * i.qty);
+    for (const i of o.items || []) await DB.updateProductStock(i.product.id, sinal * i.qty, i.size || '');
   }
   await DB.updateOrderStatus(id, status);
   if (sinal === -1) await msgSistema(id, 'Pedido cancelado. As peças voltaram ao estoque.');
@@ -151,7 +151,42 @@ async function updStatus(id, status) {
 
 function prodFormHTML(p) {
   p = p || {};
-  return `<div class="card"><div class="card-body"><h3 class="serif mb-2">${p.id ? 'Editar Produto' : 'Novo Produto'}</h3><div class="form-row"><div class="form-group"><label>Nome *</label><input id="pf-n" value="${esc(p.name || '')}" placeholder="Nome do produto"/></div><div class="form-group"><label>Categoria *</label><select id="pf-c">${['Vestidos', 'Blusas', 'Calças', 'Saias', 'Conjuntos', 'Blazers', 'Acessórios', 'Outros'].map((c) => `<option ${(p.category || '') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div><div class="form-group"><label>Descrição</label><textarea id="pf-d" rows="2">${esc(p.description || '')}</textarea></div><div class="form-row"><div class="form-group"><label>Preço Varejo (R$) *</label><input id="pf-r" type="number" step="0.01" value="${p.priceRetail || ''}" placeholder="0.00"/></div><div class="form-group"><label>Preço Atacado (R$) *</label><input id="pf-w" type="number" step="0.01" value="${p.priceWholesale || ''}" placeholder="0.00"/></div></div><div class="form-row"><div class="form-group"><label>Estoque</label><input id="pf-s" type="number" value="${p.stock || 0}"/></div><div class="form-group"><label>Tamanhos</label><input id="pf-sz" value="${esc(p.sizes || '')}" placeholder="P, M, G, GG"/></div></div><div class="form-group"><label>Imagem</label><div class="img-tabs"><button type="button" class="tab-btn-sm active" onclick="swImg('up',this)"><svg class=ic><use href=#i-upload></use></svg> Upload</button><button type="button" class="tab-btn-sm" onclick="swImg('url',this)"><svg class=ic><use href=#i-link></use></svg> URL</button><button type="button" class="tab-btn-sm" onclick="swImg('cam',this)"><svg class=ic><use href=#i-camera></use></svg> Câmera</button></div><div id="img-up"><div class="drop-zone" onclick="document.getElementById('img-fi').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event)"><div class="dz-icon"><svg class=ic><use href=#i-image></use></svg></div><p>Arraste ou clique para selecionar</p><p style="font-size:.74rem;color:var(--muted)">JPG, PNG, WEBP · máx 5MB</p><input id="img-fi" type="file" accept="image/*" style="display:none" onchange="handleFile(this)"/></div></div><div id="img-url" style="display:none"><input id="pf-iu" value="${esc(p.imageUrl || '')}" placeholder="https://…"/></div><div id="img-cam" style="display:none"><video id="cam-v" style="width:100%;border-radius:var(--radius);display:none" autoplay playsinline></video><canvas id="cam-c" style="display:none"></canvas><div style="display:flex;gap:.5rem;margin-top:.5rem"><button type="button" class="btn btn-secondary btn-sm" onclick="startCam()"><svg class=ic><use href=#i-camera></use></svg> Abrir câmera</button><button type="button" class="btn btn-primary btn-sm" id="snap-b" onclick="snapCam()" style="display:none"><svg class=ic><use href=#i-camera></use></svg> Capturar</button></div></div><div id="img-prev" style="${p.imageData || p.imageUrl ? '' : 'display:none'};margin-top:.75rem"><p style="font-size:.76rem;color:var(--muted);margin-bottom:.3rem">Preview:</p><div style="display:flex;align-items:center;gap:.75rem"><img id="img-pi" src="${esc(p.imageData || p.imageUrl || '')}" style="width:90px;height:90px;object-fit:cover;border-radius:var(--radius-sm);border:2px solid var(--border)"/><button type="button" onclick="clearImg()" class="btn btn-secondary btn-xs"><svg class=ic><use href=#i-x></use></svg> Remover</button></div></div></div><button class="btn btn-primary" onclick="saveProd(${p.id || 'null'})">${p.id ? '<svg class=ic><use href=#i-save></use></svg> Salvar' : '<svg class=ic><use href=#i-plus></use></svg> Criar Produto'}</button></div></div>`;
+  return `<div class="card"><div class="card-body"><h3 class="serif mb-2">${p.id ? 'Editar Produto' : 'Novo Produto'}</h3><div class="form-row"><div class="form-group"><label>Nome *</label><input id="pf-n" value="${esc(p.name || '')}" placeholder="Nome do produto"/></div><div class="form-group"><label>Categoria *</label><select id="pf-c">${['Vestidos', 'Blusas', 'Calças', 'Saias', 'Conjuntos', 'Blazers', 'Acessórios', 'Outros'].map((c) => `<option ${(p.category || '') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div><div class="form-group"><label>Descrição</label><textarea id="pf-d" rows="2">${esc(p.description || '')}</textarea></div><div class="form-row"><div class="form-group"><label>Preço Varejo (R$) *</label><input id="pf-r" type="number" step="0.01" value="${p.priceRetail || ''}" placeholder="0.00"/></div><div class="form-group"><label>Preço Atacado (R$) *</label><input id="pf-w" type="number" step="0.01" value="${p.priceWholesale || ''}" placeholder="0.00"/></div></div><div class="form-group"><label>Tamanhos</label><input id="pf-sz" value="${esc(p.sizes || '')}" placeholder="P, M, G, GG (deixe vazio se não houver tamanhos)" oninput="renderEstoqueForm()"/></div><div id="pf-estoque">${estoqueFormHTML(p.sizes || '', p)}</div><div class="form-group"><label>Imagem</label><div class="img-tabs"><button type="button" class="tab-btn-sm active" onclick="swImg('up',this)"><svg class=ic><use href=#i-upload></use></svg> Upload</button><button type="button" class="tab-btn-sm" onclick="swImg('url',this)"><svg class=ic><use href=#i-link></use></svg> URL</button><button type="button" class="tab-btn-sm" onclick="swImg('cam',this)"><svg class=ic><use href=#i-camera></use></svg> Câmera</button></div><div id="img-up"><div class="drop-zone" onclick="document.getElementById('img-fi').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event)"><div class="dz-icon"><svg class=ic><use href=#i-image></use></svg></div><p>Arraste ou clique para selecionar</p><p style="font-size:.74rem;color:var(--muted)">JPG, PNG, WEBP · máx 5MB</p><input id="img-fi" type="file" accept="image/*" style="display:none" onchange="handleFile(this)"/></div></div><div id="img-url" style="display:none"><input id="pf-iu" value="${esc(p.imageUrl || '')}" placeholder="https://…"/></div><div id="img-cam" style="display:none"><video id="cam-v" style="width:100%;border-radius:var(--radius);display:none" autoplay playsinline></video><canvas id="cam-c" style="display:none"></canvas><div style="display:flex;gap:.5rem;margin-top:.5rem"><button type="button" class="btn btn-secondary btn-sm" onclick="startCam()"><svg class=ic><use href=#i-camera></use></svg> Abrir câmera</button><button type="button" class="btn btn-primary btn-sm" id="snap-b" onclick="snapCam()" style="display:none"><svg class=ic><use href=#i-camera></use></svg> Capturar</button></div></div><div id="img-prev" style="${p.imageData || p.imageUrl ? '' : 'display:none'};margin-top:.75rem"><p style="font-size:.76rem;color:var(--muted);margin-bottom:.3rem">Preview:</p><div style="display:flex;align-items:center;gap:.75rem"><img id="img-pi" src="${esc(p.imageData || p.imageUrl || '')}" style="width:90px;height:90px;object-fit:cover;border-radius:var(--radius-sm);border:2px solid var(--border)"/><button type="button" onclick="clearImg()" class="btn btn-secondary btn-xs"><svg class=ic><use href=#i-x></use></svg> Remover</button></div></div></div><button class="btn btn-primary" onclick="saveProd(${p.id || 'null'})">${p.id ? '<svg class=ic><use href=#i-save></use></svg> Salvar' : '<svg class=ic><use href=#i-plus></use></svg> Criar Produto'}</button></div></div>`;
+}
+
+// Campos de estoque: um por tamanho (se o produto tem tamanhos) ou um só (sem tamanhos).
+// `atual` traz os valores já preenchidos: o produto sendo editado ou o que está digitado na tela.
+function estoqueFormHTML(sizesTxt, atual = {}) {
+  const lista = Calc.tamanhos({ sizes: sizesTxt });
+  if (!lista.length) {
+    return `<div class="form-group"><label>Estoque</label><input id="pf-s" type="number" min="0" value="${atual.stock || 0}"/></div>`;
+  }
+  // Produto antigo (só estoque total): divide igualmente entre os tamanhos como ponto de partida
+  const legado = !Calc.porTamanho(atual) && (atual.stock || 0) > 0;
+  const base = legado ? Math.floor(atual.stock / lista.length) : 0;
+  const resto = legado ? atual.stock - base * lista.length : 0;
+  return `<p class="section-label" style="margin-bottom:.4rem">Estoque por tamanho</p>
+    ${legado ? '<div class="info-box" style="margin-bottom:.6rem"><svg class=ic><use href=#i-info></use></svg><span>Este produto tinha só o estoque total. Dividimos igualmente entre os tamanhos; ajuste as quantidades.</span></div>' : ''}
+    <div class="size-stock-grid">${lista
+      .map((t, i) => {
+        const v =
+          atual.sizeStock && t in atual.sizeStock
+            ? atual.sizeStock[t]
+            : legado
+              ? base + (i === 0 ? resto : 0)
+              : 0;
+        return `<label class="size-stock-cell"><span>${esc(t)}</span><input type="number" min="0" class="pf-st" data-tam="${esc(t)}" value="${parseInt(v) || 0}"/></label>`;
+      })
+      .join('')}</div>`;
+}
+function renderEstoqueForm() {
+  const box = document.getElementById('pf-estoque');
+  if (!box) return;
+  const digitado = { sizeStock: {} };
+  $$('.pf-st').forEach((i) => (digitado.sizeStock[i.dataset.tam] = parseInt(i.value) || 0));
+  const unico = document.getElementById('pf-s');
+  if (unico) digitado.stock = parseInt(unico.value) || 0;
+  box.innerHTML = estoqueFormHTML(document.getElementById('pf-sz').value, digitado);
 }
 
 function swImg(t, btn) {
@@ -243,12 +278,19 @@ async function saveProd(id) {
     desc = document.getElementById('pf-d')?.value.trim(),
     retail = parseFloat(document.getElementById('pf-r')?.value),
     wholesale = parseFloat(document.getElementById('pf-w')?.value),
-    stock = parseInt(document.getElementById('pf-s')?.value) || 0,
     sizes = document.getElementById('pf-sz')?.value.trim(),
     urlIn = document.getElementById('pf-iu')?.value.trim();
   if (!name || isNaN(retail) || isNaN(wholesale)) {
     toast('Preencha nome e preços!', 'warn');
     return;
+  }
+  // Estoque: por tamanho (soma vira o total) ou único
+  const lista = Calc.tamanhos({ sizes });
+  let sizeStock = {},
+    stock = parseInt(document.getElementById('pf-s')?.value) || 0;
+  if (lista.length) {
+    $$('.pf-st').forEach((i) => (sizeStock[i.dataset.tam] = Math.max(0, parseInt(i.value) || 0)));
+    stock = Calc.somaEstoque(sizeStock);
   }
   const imageData = G.imgData || null,
     imageUrl = !imageData ? urlIn || null : null;
@@ -259,6 +301,7 @@ async function saveProd(id) {
     priceRetail: retail,
     priceWholesale: wholesale,
     stock,
+    sizeStock,
     sizes,
     imageData,
     imageUrl,
