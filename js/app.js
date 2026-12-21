@@ -407,8 +407,8 @@ function renderFooter(){
       <p class="footer-brand">${esc(STORE_CONFIG.name)}</p>
       <p class="footer-about">${esc(FOOTER_CONFIG.sobre)}</p>
       <div class="footer-social">
-        <a href="https://wa.me/${STORE_CONFIG.whatsapp}" target="_blank" class="social-btn">💬 WhatsApp</a>
-        <a href="https://instagram.com/${STORE_CONFIG.instagram.replace('@','')}" target="_blank" class="social-btn">📷 Instagram</a>
+        ${waLink()?`<a href="${esc(waLink())}" target="_blank" rel="noopener" class="social-btn">💬 WhatsApp</a>`:''}
+        <a href="https://instagram.com/${STORE_CONFIG.instagram.replace('@','')}" target="_blank" rel="noopener" class="social-btn">📷 Instagram</a>
       </div>
     </div>
     <div class="footer-col">
@@ -419,7 +419,7 @@ function renderFooter(){
     </div>
     <div class="footer-col">
       <p class="footer-col-title">Contato</p>
-      <p class="footer-contact">📞 ${esc(STORE_CONFIG.phone)}</p>
+      ${STORE_CONFIG.phone?`<p class="footer-contact">📞 ${esc(STORE_CONFIG.phone)}</p>`:''}
       <p class="footer-contact">📧 ${esc(STORE_CONFIG.email)}</p>
       <p class="footer-contact">📍 ${esc(STORE_CONFIG.address.rua)}, ${esc(STORE_CONFIG.address.numero)} — ${esc(STORE_CONFIG.address.cidade)}/${esc(STORE_CONFIG.address.estado)}</p>
       <p class="footer-contact" style="margin-top:.5rem;white-space:pre-line">${esc(FOOTER_CONFIG.horario)}</p>
@@ -462,17 +462,27 @@ async function renderPolitica(){
   </div>`;
 }
 
+// Link do WhatsApp da loja. Com número (STORE_CONFIG.whatsapp) a mensagem pode ir pronta;
+// sem número, usa o link curto (STORE_CONFIG.whatsappLink), que não leva texto.
+function waLink(text){
+  const n=(STORE_CONFIG.whatsapp||'').replace(/\D/g,'');
+  if(n) return `https://wa.me/${n}`+(text?`?text=${encodeURIComponent(text)}`:'');
+  return STORE_CONFIG.whatsappLink||'';
+}
+
 async function renderContato(){
   const a = STORE_CONFIG.address;
   const ig = STORE_CONFIG.instagram.replace('@','');
+  const wa = waLink();
+  const waComTexto = !!(STORE_CONFIG.whatsapp||'').replace(/\D/g,'');
   document.getElementById('app').innerHTML=`<div class="view">
     <div class="panel-header"><div><h2 class="serif">Contato</h2><p class="text-muted">Estamos prontas para atender você</p></div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:start">
       <div class="card"><div class="card-body">
         <p class="section-label">Fale conosco</p>
-        <p class="contact-line">📞 ${esc(STORE_CONFIG.phone)}</p>
+        ${STORE_CONFIG.phone?`<p class="contact-line">📞 ${esc(STORE_CONFIG.phone)}</p>`:''}
         <p class="contact-line">📧 <a href="mailto:${esc(STORE_CONFIG.email)}">${esc(STORE_CONFIG.email)}</a></p>
-        <p class="contact-line">💬 <a href="https://wa.me/${esc(STORE_CONFIG.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></p>
+        ${wa?`<p class="contact-line">💬 <a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>`:''}
         <p class="contact-line">📷 <a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">${esc(STORE_CONFIG.instagram)}</a></p>
         <p class="section-label" style="margin-top:1.25rem">Endereço</p>
         <p class="contact-line">📍 ${esc(a.rua)}, ${esc(a.numero)} — ${esc(a.bairro)}<br/>${esc(a.cidade)}/${esc(a.estado)} · CEP ${esc(a.cep)}</p>
@@ -481,7 +491,7 @@ async function renderContato(){
       </div></div>
       <div class="card"><div class="card-body">
         <p class="section-label">Envie uma mensagem</p>
-        <p class="text-muted" style="font-size:.82rem;margin-bottom:.75rem">Ao enviar, abrimos o WhatsApp da loja com a sua mensagem pronta.</p>
+        <p class="text-muted" style="font-size:.82rem;margin-bottom:.75rem">${waComTexto?'Ao enviar, abrimos o WhatsApp da loja com a sua mensagem pronta.':'Ao enviar, copiamos a sua mensagem e abrimos o WhatsApp da loja. É só colar na conversa.'}</p>
         <div class="form-group"><label>Seu nome</label><input id="ct-n" value="${esc(G.user?.name||'')}" placeholder="Como podemos te chamar?"/></div>
         <div class="form-group"><label>Mensagem</label><textarea id="ct-m" rows="4" placeholder="Escreva sua dúvida ou pedido…"></textarea></div>
         <button class="btn btn-primary btn-block" onclick="enviarContato()">💬 Enviar pelo WhatsApp</button>
@@ -493,7 +503,12 @@ function enviarContato(){
   const nome=(document.getElementById('ct-n')?.value||'').trim(), msg=(document.getElementById('ct-m')?.value||'').trim();
   if(!nome||!msg){toast('Preencha seu nome e a mensagem.','warn');return;}
   const txt=`Olá, sou ${nome}.\n${msg}`;
-  window.open(`https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(txt)}`,'_blank','noopener');
+  const url=waLink(txt);
+  if(!url){toast('O WhatsApp da loja ainda não foi configurado.','warn');return;}
+  // Link curto não leva texto pronto: copia a mensagem para o cliente colar na conversa
+  if(!(STORE_CONFIG.whatsapp||'').replace(/\D/g,''))
+    navigator.clipboard?.writeText(txt).then(()=>toast('Mensagem copiada! Cole na conversa do WhatsApp.','success'),()=>{});
+  window.open(url,'_blank','noopener');
 }
 
 // ================================================================
