@@ -1,0 +1,167 @@
+// Teste de ponta a ponta no navegador (Playwright + servidor estático).
+// Uso: npm run test:e2e
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.join(__dirname, '..', '..');
+const MIME = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+};
+const server = http.createServer((req, res) => {
+  let f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+  if (f.endsWith(path.sep)) f = path.join(f, 'index.html');
+  fs.readFile(f, (e, data) => {
+    if (e) {
+      res.writeHead(404);
+      return res.end();
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
+    res.end(data);
+  });
+});
+
+let falhas = 0;
+const ok = (cond, msg) => {
+  console.log(`${cond ? 'OK  ' : 'FALHA'} ${msg}`);
+  if (!cond) falhas++;
+};
+
+(async () => {
+  await new Promise((r) => server.listen(0, r));
+  const url = `http://localhost:${server.address().port}/index.html`;
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const erros = [];
+  page.on('pageerror', (e) => erros.push(e.message));
+  page.on('dialog', (d) => d.dismiss());
+  await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+
+  await page.goto(url);
+  await page.waitForFunction(() => typeof DB !== 'undefined' && DB._db);
+  await page.evaluate(async () => {
+    const base = { active: true, category: 'Vestidos', priceWholesale: 50, sizes: 'P, M' };
+    await DB.saveProduct({ ...base, name: 'Vestido Azul', priceRetail: 100, stock: 5, description: 'azul' });
+    await DB.saveProduct({
+      ...base,
+      name: 'Saia <b>Rosa</b>',
+      category: 'Saias',
+      priceRetail: 80,
+      stock: 3,
+      description: 'rosa',
+    });
+    await navigate('loja');
+  });
+  await page.waitForSelector('.product-card');
+  ok((await page.locator('.product-card').count()) === 2, 'loja lista os 2 produtos');
+  ok((await page.locator('.product-name b').count()) === 0, 'nome do produto é escapado (sem HTML injetado)');
+
+  // Busca: o campo mantém o foco enquanto se digita
+  await page.click('#loja-busca');
+  await page.keyboard.type('vest', { delay: 30 });
+  ok((await page.inputValue('#loja-busca')) === 'vest', 'busca mantém o texto digitado');
+  ok(await page.evaluate(() => document.activeElement?.id === 'loja-busca'), 'busca mantém o foco');
+  ok((await page.locator('.product-card').count()) === 1, 'busca filtra a grade');
+  await page.fill('#loja-busca', '');
+  await page.dispatchEvent('#loja-busca', 'input');
+
+  // Modal: ids de quantidade não colidem com a grade
+  const id = await page.evaluate(() => G.products.find((p) => p.name === 'Vestido Azul').id);
+  await page.evaluate((i) => openProductDetail(i), id);
+  await page.click(`button[onclick="adjQty(${id},1,'mqty')"]`);
+  ok((await page.inputValue(`#mqty-${id}`)) === '2', 'modal altera a própria quantidade');
+  ok((await page.inputValue(`#qty-${id}`)) === '1', 'quantidade da grade não é afetada');
+  await page.click('.modal-overlay .btn-primary');
+  ok(await page.evaluate(() => G.cart[0]?.qty === 2), 'adiciona 2 do modal ao carrinho');
+  await page.evaluate(() => document.querySelector('.modal-overlay')?.remove());
+
+  // Cálculo: FRETE0 zera o frete, arredonda dinheiro
+  const tot = await page.evaluate(async () => {
+    G.delivery = {
+      tipo: 'entrega',
+      endereco: { cep: '69090-355', cidade: 'Manaus', estado: 'AM' },
+      pagamento: 'pix',
+    };
+    G.cupom = null;
+    G.cart[0].qty = 1; // 1 peça (R$ 100): abaixo do mínimo de frete grátis
+    const a = await totaisAtuais();
+    G.cupom = 'FRETE0';
+    const b = await totaisAtuais();
+    G.cupom = null;
+    return { a: a.frete, b: b.frete };
+  });
+  ok(tot.b === 0 && tot.a > 0, `FRETE0 zera o frete (${tot.a} -> ${tot.b})`);
+
+  // Excesso no carrinho é ajustado ao estoque
+  const aj = await page.evaluate(async () => {
+    G.cart[0].qty = 99;
+    const avisos = await validarEstoqueCarrinho();
+    return { qty: G.cart[0]?.qty, n: avisos.length };
+  });
+  ok(aj.qty === 5 && aj.n === 1, 'carrinho é limitado ao estoque disponível');
+
+  // Pedido PIX nasce "Aguardando pagamento"; estoque baixa
+  await page.evaluate(() => {
+    G.cart[0].qty = 2;
+    return DB.saveCart(G.cart);
+  });
+  await page.evaluate(async () => {
+    G.user = await DB.findUserByEmail('  GERENTE@aiqtudo.com ');
+    G.delivery = { tipo: 'retirada', endereco: {}, pagamento: 'pix' };
+    await finalizarPedido(false);
+  });
+  const ped = await page.evaluate(async () => (await DB.getAllOrders())[0]);
+  ok(
+    ped && ped.status === 'Aguardando pagamento' && !ped.paymentConfirmed,
+    'pedido PIX fica Aguardando pagamento',
+  );
+  ok(!ped.items[0].product.imageData, 'pedido guarda item enxuto (sem imagem)');
+  ok(
+    (await page.evaluate((i) => DB.get('products', i).then((p) => p.stock), id)) === 3,
+    'estoque baixou 5 -> 3',
+  );
+
+  // Funcionário: confirmar pagamento e cancelar devolve estoque
+  await page.evaluate((i) => confirmarPagamento(i), ped.id);
+  const p2 = await page.evaluate(async () => (await DB.getAllOrders())[0]);
+  ok(p2.paymentConfirmed && p2.status === 'Confirmado', 'confirmar pagamento muda o pedido para Confirmado');
+  await page.evaluate((i) => updStatus(i, 'Cancelado'), ped.id);
+  ok(
+    (await page.evaluate((i) => DB.get('products', i).then((p) => p.stock), id)) === 5,
+    'cancelar devolve o estoque (3 -> 5)',
+  );
+  await page.evaluate((i) => updStatus(i, 'Enviado'), ped.id);
+  ok(
+    (await page.evaluate((i) => DB.get('products', i).then((p) => p.stock), id)) === 3,
+    'reativar baixa o estoque de novo',
+  );
+
+  // Carrinho esvaziado mostra a tela de carrinho vazio
+  await page.evaluate(async () => {
+    G.cartStep = 1;
+    G.cart = [{ product: G.products[0], qty: 1 }];
+    await DB.saveCart(G.cart);
+    await navigate('carrinho');
+  });
+  await page.waitForSelector('#cart-panel');
+  await page.evaluate(() => cAdj(G.cart[0].product.id, -1));
+  await page.waitForTimeout(300);
+  ok(/vazio/i.test(await page.locator('#app').innerText()), 'carrinho esvaziado mostra tela de vazio');
+
+  // Rotas principais abrem sem erro
+  for (const v of ['loja', 'politica', 'contato']) {
+    await page.evaluate((x) => navigate(x), v);
+    await page.waitForTimeout(150);
+  }
+  ok(erros.length === 0, `sem erros de JavaScript ${erros.length ? '(' + erros.join('; ') + ')' : ''}`);
+
+  await browser.close();
+  server.close();
+  console.log(falhas ? `\n${falhas} falha(s)` : '\nE2E OK');
+  process.exit(falhas ? 1 : 0);
+})();

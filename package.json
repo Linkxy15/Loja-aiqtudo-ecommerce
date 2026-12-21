@@ -1,0 +1,14 @@
+{
+  "name": "loja-aiqtudo-ecommerce",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Loja virtual AiqTudo — moda feminina, atacado e varejo",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "node tests/e2e/run.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}
