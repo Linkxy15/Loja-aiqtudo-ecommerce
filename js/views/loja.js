@@ -143,7 +143,7 @@ function tamanhosHTML(p) {
   return `<div class="size-row" role="group" aria-label="Tamanho">${lista
     .map(
       (t) =>
-        `<button type="button" class="size-chip${G.tam[p.id] === t ? ' active' : ''}" data-tam="${esc(t)}" onclick="escolherTam(${p.id},this.dataset.tam,this)">${esc(t)}</button>`,
+        `<button type="button" class="size-chip${G.tam[p.id] === t ? ' active' : ''}${Calc.porTamanho(p) && Calc.estoqueDe(p, t) <= 0 ? ' sold-out' : ''}" data-tam="${esc(t)}" ${Calc.porTamanho(p) && Calc.estoqueDe(p, t) <= 0 ? 'disabled title="Sem estoque neste tamanho"' : ''} onclick="escolherTam(${p.id},this.dataset.tam,this)">${esc(t)}</button>`,
     )
     .join('')}</div>`;
 }
@@ -169,11 +169,11 @@ async function addCart(id, prefixo = 'qty') {
     return false;
   }
   const ex = G.cart.find((i) => i.product.id === id && (i.size || '') === size);
-  // Estoque: tudo que já está no carrinho desse produto (em qualquer tamanho) + o novo não passa do disponível
-  const stock = p.stock || 0,
-    jaNoCarrinho = G.cart.filter((i) => i.product.id === id).reduce((s, i) => s + i.qty, 0);
+  // Estoque do tamanho escolhido (ou do produto) menos o que já está no carrinho
+  const stock = Calc.estoqueDe(p, size),
+    jaNoCarrinho = Calc.qtdNoCarrinho(G.cart, p, size);
   if (stock <= 0) {
-    toast('Produto esgotado.', 'warn');
+    toast(size ? `Tamanho ${size} sem estoque.` : 'Produto esgotado.', 'warn');
     return false;
   }
   const pode = Math.min(qty, stock - jaNoCarrinho);

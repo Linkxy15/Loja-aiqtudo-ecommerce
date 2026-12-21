@@ -149,9 +149,49 @@ test('ajustarEstoque soma os tamanhos do mesmo produto', () => {
     ],
     [p],
   );
-  assert.strictEqual(r.cart.reduce((s, i) => s + i.qty, 0), 3);
+  assert.strictEqual(
+    r.cart.reduce((s, i) => s + i.qty, 0),
+    3,
+  );
   assert.strictEqual(r.avisos.length, 1);
 });
 test('itemDePedido guarda o tamanho', () => {
   assert.strictEqual(Calc.itemDePedido({ qty: 1, size: 'G', product: { id: 1, name: 'x' } }).size, 'G');
+});
+
+test('estoque por tamanho: disponível, baixa e devolução', () => {
+  const p = { id: 1, stock: 5, sizeStock: { P: 3, M: 2, G: 0 } };
+  assert.strictEqual(Calc.porTamanho(p), true);
+  assert.strictEqual(Calc.estoqueDe(p, 'P'), 3);
+  assert.strictEqual(Calc.estoqueDe(p, 'G'), 0);
+  assert.strictEqual(Calc.estoqueDe(p, ''), 5);
+  const b = Calc.baixaEstoque(p, 'P', 2);
+  assert.deepStrictEqual(b, { stock: 3, sizeStock: { P: 1, M: 2, G: 0 } });
+  const d = Calc.baixaEstoque({ ...p, ...b }, 'P', -2);
+  assert.strictEqual(d.sizeStock.P, 3);
+  assert.strictEqual(Calc.baixaEstoque({ id: 2, stock: 4 }, '', 1).stock, 3);
+});
+test('ajustarEstoque respeita o estoque de cada tamanho', () => {
+  const p = { id: 1, name: 'V', stock: 4, active: true, sizeStock: { P: 1, M: 3 } };
+  const cart = [
+    { product: p, qty: 2, size: 'P' },
+    { product: p, qty: 2, size: 'M' },
+  ];
+  const r = Calc.ajustarEstoque(cart, [p]);
+  assert.deepStrictEqual(
+    r.cart.map((i) => i.qty),
+    [1, 2],
+  );
+  assert.strictEqual(r.avisos.length, 1);
+  const sem = Calc.ajustarEstoque([{ product: p, qty: 1, size: 'G' }], [p]);
+  assert.strictEqual(sem.cart.length, 0);
+});
+test('qtdNoCarrinho conta só o tamanho quando o estoque é por tamanho', () => {
+  const p = { id: 1, sizeStock: { P: 1, M: 1 } };
+  const cart = [
+    { product: p, qty: 2, size: 'P' },
+    { product: p, qty: 1, size: 'M' },
+  ];
+  assert.strictEqual(Calc.qtdNoCarrinho(cart, p, 'P'), 2);
+  assert.strictEqual(Calc.qtdNoCarrinho(cart, { id: 1 }, 'P'), 3);
 });

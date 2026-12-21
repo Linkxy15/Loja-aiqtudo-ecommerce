@@ -71,7 +71,12 @@ const ok = (cond, msg) => {
   // Segurança: senhas com hash, conta antiga é convertida no login
   const seg = await page.evaluate(async () => {
     const dir = await DB.findUserByEmail('diretor@aiqtudo.com');
-    await DB._add('users', { name: 'Antiga', email: 'antiga@x.com', password: btoa('antiga123'), role: 'cliente' });
+    await DB._add('users', {
+      name: 'Antiga',
+      email: 'antiga@x.com',
+      password: btoa('antiga123'),
+      role: 'cliente',
+    });
     const certo = await DB.authenticate('ANTIGA@x.com ', 'antiga123');
     const errado = await DB.authenticate('antiga@x.com', 'errada123');
     const depois = await DB.findUserByEmail('antiga@x.com');
@@ -109,7 +114,10 @@ const ok = (cond, msg) => {
   ok((await page.locator('.modal-overlay').count()) === 1, 'modal continua aberto pedindo o tamanho');
   await page.click('.modal-overlay .size-chip[data-tam="M"]');
   await page.click('.modal-overlay .btn-primary');
-  ok(await page.evaluate(() => G.cart[0]?.qty === 2 && G.cart[0]?.size === 'M'), 'adiciona 2 (tam. M) do modal ao carrinho');
+  ok(
+    await page.evaluate(() => G.cart[0]?.qty === 2 && G.cart[0]?.size === 'M'),
+    'adiciona 2 (tam. M) do modal ao carrinho',
+  );
   // Outro tamanho do mesmo produto vira outra linha; o estoque soma as duas
   const linhas = await page.evaluate(async (i) => {
     G.tam[i] = 'P';
@@ -117,7 +125,9 @@ const ok = (cond, msg) => {
     return { n: G.cart.length, total: G.cart.reduce((s, x) => s + x.qty, 0) };
   }, id);
   ok(linhas.n === 2 && linhas.total === 3, 'tamanho diferente vira linha separada no carrinho');
-  await page.evaluate(() => { G.cart = G.cart.filter((x) => x.size === 'M'); });
+  await page.evaluate(() => {
+    G.cart = G.cart.filter((x) => x.size === 'M');
+  });
   await page.evaluate(() => document.querySelector('.modal-overlay')?.remove());
 
   // Cálculo: FRETE0 zera o frete, arredonda dinheiro
@@ -182,6 +192,61 @@ const ok = (cond, msg) => {
     (await page.evaluate((i) => DB.get('products', i).then((p) => p.stock), id)) === 3,
     'reativar baixa o estoque de novo',
   );
+
+  // Estoque por tamanho: cadastro pelo formulário, chips, limite por tamanho, baixa e devolução
+  const tam = await page.evaluate(async () => {
+    G.funcTab = 'novo';
+    document.getElementById('app').innerHTML = `<div id="func-body">${prodFormHTML(null)}</div>`;
+    document.getElementById('pf-n').value = 'Blusa Teste';
+    document.getElementById('pf-r').value = '50';
+    document.getElementById('pf-w').value = '30';
+    const sz = document.getElementById('pf-sz');
+    sz.value = 'P, M, G';
+    sz.dispatchEvent(new Event('input'));
+    const campos = document.querySelectorAll('.pf-st').length;
+    document.querySelector('.pf-st[data-tam="P"]').value = '2';
+    document.querySelector('.pf-st[data-tam="M"]').value = '0';
+    document.querySelector('.pf-st[data-tam="G"]').value = '4';
+    await saveProd('null');
+    const prod = (await DB.getAllProducts()).find((p) => p.name === 'Blusa Teste');
+    return { campos, prod };
+  });
+  ok(tam.campos === 3, 'formulário mostra um campo de estoque por tamanho');
+  ok(
+    tam.prod.stock === 6 && tam.prod.sizeStock.G === 4,
+    'cadastro salva o estoque por tamanho e a soma total',
+  );
+  const t2 = await page.evaluate(async (pid) => {
+    await navigate('loja');
+    G.products = await DB.getAllProducts();
+    const p = G.products.find((x) => x.id === pid);
+    const html = tamanhosHTML(p);
+    G.cart = [];
+    G.tam[pid] = 'P';
+    await addCart(pid); // 1 de P
+    await addCart(pid); // 2 de P (limite)
+    const okDois = G.cart[0].qty;
+    const r3 = await addCart(pid); // passa do limite de P
+    G.user = await DB.findUserByEmail('gerente@aiqtudo.com');
+    G.delivery = { tipo: 'retirada', endereco: {}, pagamento: 'pix' };
+    await finalizarPedido(false);
+    const aposVenda = (await DB.getAllProducts()).find((x) => x.id === pid);
+    const ped = (await DB.getAllOrders())[0];
+    await updStatus(ped.id, 'Cancelado');
+    const aposCancel = (await DB.getAllProducts()).find((x) => x.id === pid);
+    return {
+      mDesab: /sold-out[^>]*data-tam="M"|data-tam="M"[^>]*disabled/.test(html),
+      okDois,
+      r3,
+      venda: aposVenda.sizeStock,
+      cancel: aposCancel.sizeStock,
+      tot: aposCancel.stock,
+    };
+  }, tam.prod.id);
+  ok(t2.mDesab, 'tamanho sem estoque aparece desabilitado');
+  ok(t2.okDois === 2 && t2.r3 === false, 'não passa do estoque do tamanho escolhido');
+  ok(t2.venda.P === 0 && t2.venda.G === 4, 'venda baixa só o tamanho comprado');
+  ok(t2.cancel.P === 2 && t2.tot === 6, 'cancelar devolve ao tamanho certo');
 
   // Carrinho esvaziado mostra a tela de carrinho vazio
   await page.evaluate(async () => {

@@ -371,7 +371,7 @@ async function finalizarPedido(paymentConfirmed = false) {
   });
 
   // Atualiza estoque
-  for (const item of G.cart) await DB.updateProductStock(item.product.id, item.qty);
+  for (const item of G.cart) await DB.updateProductStock(item.product.id, item.qty, item.size || '');
 
   // Mensagem sistema no chat
   const endStr =
@@ -463,9 +463,9 @@ function applyCupom() {
 async function cAdj(chave, d) {
   const item = G.cart.find((i) => Calc.chave(i) === chave);
   if (!item) return;
-  const id = item.product.id;
-  const stock = G.products.find((p) => p.id === id)?.stock ?? item.product.stock ?? 0;
-  const noCarrinho = G.cart.filter((i) => i.product.id === id).reduce((s, i) => s + i.qty, 0);
+  const prod = G.products.find((p) => p.id === item.product.id) || item.product;
+  const stock = Calc.estoqueDe(prod, item.size || '');
+  const noCarrinho = Calc.qtdNoCarrinho(G.cart, prod, item.size || '');
   if (d > 0 && noCarrinho + d > stock) {
     toast(`Só temos ${stock} unidade(s) disponíveis.`, 'warn');
     return;

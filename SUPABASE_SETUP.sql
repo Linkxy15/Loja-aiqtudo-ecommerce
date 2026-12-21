@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS products (
   description     TEXT DEFAULT '',
   price_retail    NUMERIC(10,2) NOT NULL DEFAULT 0,
   price_wholesale NUMERIC(10,2) NOT NULL DEFAULT 0,
-  stock           INT DEFAULT 0,
+  stock           INT DEFAULT 0,          -- total (soma de size_stock quando há tamanhos)
+  size_stock      JSONB DEFAULT '{}',     -- estoque por tamanho, ex.: {"P":3,"M":2,"G":0}
   sizes           TEXT DEFAULT '',
   image_url       TEXT DEFAULT '',
   image_data      TEXT DEFAULT '',  -- base64
@@ -90,3 +91,6 @@ CREATE TABLE IF NOT EXISTS settings (
 -- 2. Copie "Project URL" e "anon public" key
 -- 3. Cole em js/config.js conforme indicado
 
+
+-- Se a tabela products já existia sem estoque por tamanho:
+-- ALTER TABLE products ADD COLUMN IF NOT EXISTS size_stock JSONB DEFAULT '{}';
