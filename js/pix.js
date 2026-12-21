@@ -6,8 +6,13 @@
 const PIX = {
   // Remove acentos e caracteres fora do padrão aceito pelo BR Code
   _txt(s, max) {
-    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^A-Za-z0-9 .\-]/g, '').trim().toUpperCase().slice(0, max);
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9 .\-]/g, '')
+      .trim()
+      .toUpperCase()
+      .slice(0, max);
   },
 
   // Campo EMV: ID (2) + tamanho (2) + valor
@@ -18,12 +23,12 @@ const PIX = {
 
   // CRC16-CCITT (poly 0x1021, init 0xFFFF) — obrigatório no fim do payload
   crc16(str) {
-    let crc = 0xFFFF;
+    let crc = 0xffff;
     for (let i = 0; i < str.length; i++) {
       crc ^= str.charCodeAt(i) << 8;
       for (let b = 0; b < 8; b++) {
-        crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
-        crc &= 0xFFFF;
+        crc = crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1;
+        crc &= 0xffff;
       }
     }
     return crc.toString(16).toUpperCase().padStart(4, '0');
@@ -37,7 +42,7 @@ const PIX = {
       const d = v.replace(/\D/g, '');
       return v.startsWith('+') ? '+' + d : '+55' + d.replace(/^55(?=\d{10,11}$)/, '');
     }
-    return v;   // email / aleatória (EVP) vão como estão
+    return v; // email / aleatória (EVP) vão como estão
   },
 
   // Monta o payload. cfg = PIX_CONFIG; valor em reais; cidade da loja; txid opcional (A-Z, 0-9, até 25)
@@ -46,20 +51,22 @@ const PIX = {
     if (!chave) throw new Error('Chave PIX não configurada');
     const conta = this._f('00', 'br.gov.bcb.pix') + this._f('01', chave);
     const id = (txid || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***';
-    let p = this._f('00', '01')
-          + this._f('01', '11')                                  // 11 = QR estático reutilizável
-          + this._f('26', conta)
-          + this._f('52', '0000')                                // categoria do comerciante
-          + this._f('53', '986');                                // moeda: BRL
+    let p =
+      this._f('00', '01') +
+      this._f('01', '11') + // 11 = QR estático reutilizável
+      this._f('26', conta) +
+      this._f('52', '0000') + // categoria do comerciante
+      this._f('53', '986'); // moeda: BRL
     const v = Number(valor);
     if (v > 0) p += this._f('54', v.toFixed(2));
-    p += this._f('58', 'BR')
-       + this._f('59', this._txt(cfg.nome, 25) || 'LOJA')
-       + this._f('60', this._txt(cidade, 15) || 'BRASIL')
-       + this._f('62', this._f('05', id))
-       + '6304';
+    p +=
+      this._f('58', 'BR') +
+      this._f('59', this._txt(cfg.nome, 25) || 'LOJA') +
+      this._f('60', this._txt(cidade, 15) || 'BRASIL') +
+      this._f('62', this._f('05', id)) +
+      '6304';
     return p + this.crc16(p);
   },
 };
 
-if (typeof module !== 'undefined') module.exports = PIX;   // permite testar em Node
+if (typeof module !== 'undefined') module.exports = PIX; // permite testar em Node
