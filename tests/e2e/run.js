@@ -63,7 +63,30 @@ const ok = (cond, msg) => {
 
   const EMOJI = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]/u;
   ok(!EMOJI.test(await page.locator('body').innerText()), 'vitrine sem emojis');
-  ok(!!(await page.evaluate(() => DB.findUserByEmail('cliente@aiqtudo.com'))), 'conta cliente de teste existe');
+  ok(
+    !!(await page.evaluate(() => DB.findUserByEmail('cliente@aiqtudo.com'))),
+    'conta cliente de teste existe',
+  );
+
+  // Segurança: senhas com hash, conta antiga é convertida no login
+  const seg = await page.evaluate(async () => {
+    const dir = await DB.findUserByEmail('diretor@aiqtudo.com');
+    await DB._add('users', { name: 'Antiga', email: 'antiga@x.com', password: btoa('antiga123'), role: 'cliente' });
+    const certo = await DB.authenticate('ANTIGA@x.com ', 'antiga123');
+    const errado = await DB.authenticate('antiga@x.com', 'errada123');
+    const depois = await DB.findUserByEmail('antiga@x.com');
+    return {
+      hashSeed: dir.password.startsWith('pbkdf2$'),
+      certo: !!certo && !('password' in certo),
+      errado: errado === null,
+      migrou: depois.password.startsWith('pbkdf2$'),
+      semAdmin: await DB.semAdmin(),
+    };
+  });
+  ok(seg.hashSeed, 'contas de demonstração são salvas com hash PBKDF2');
+  ok(seg.certo && seg.errado, 'login aceita a senha certa e recusa a errada (sem devolver o hash)');
+  ok(seg.migrou, 'conta antiga em btoa é convertida para hash no primeiro login');
+  ok(seg.semAdmin === false, 'modo local não pede primeiro acesso');
 
   // Busca: o campo mantém o foco enquanto se digita
   await page.click('#loja-busca');

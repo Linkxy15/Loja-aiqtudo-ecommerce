@@ -143,7 +143,7 @@ function openChangePass() {
   modal(`<div class="modal-header"><h3><svg class=ic><use href=#i-key></use></svg> Alterar Senha</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
   <div class="modal-body">
     <div class="form-group"><label>Senha Atual</label><input id="cp-o" type="password" placeholder="Sua senha atual"/></div>
-    <div class="form-group"><label>Nova Senha</label><input id="cp-n" type="password" placeholder="Mínimo 6 caracteres"/></div>
+    <div class="form-group"><label>Nova Senha</label><input id="cp-n" type="password" placeholder="Mínimo 8, com letras e números"/></div>
     <div class="form-group"><label>Confirmar</label><input id="cp-c" type="password" placeholder="Repita a nova senha"/></div>
     <p class="error-msg hidden" id="cp-err"></p>
     <button class="btn btn-primary btn-block mt-1" onclick="changePass()"><svg class=ic><use href=#i-key></use></svg> Alterar</button>
@@ -160,8 +160,9 @@ async function changePass() {
     errEl.classList.remove('hidden');
     return;
   }
-  if ((np?.length || 0) < 6) {
-    errEl.textContent = 'Nova senha mín. 6 caracteres.';
+  const fraca = Senha.forca(np);
+  if (fraca) {
+    errEl.textContent = fraca;
     errEl.classList.remove('hidden');
     return;
   }

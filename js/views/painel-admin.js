@@ -209,7 +209,7 @@ function renderAdminBody(orders, products, users) {
 // Users CRUD (admin)
 function openAddUser() {
   modal(
-    `<div class="modal-header"><h3>Novo Usuário</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div><div class="modal-body"><div class="form-group"><label>Nome *</label><input id="nu-n" placeholder="Nome completo"/></div><div class="form-group"><label>E-mail *</label><input id="nu-e" type="email" placeholder="email@exemplo.com"/></div><div class="form-group"><label>Senha *</label><input id="nu-p" type="password" placeholder="Mínimo 6 caracteres"/></div><div class="form-group"><label>Acesso</label><select id="nu-r"><option value="cliente">Cliente</option><option value="funcionario">Funcionário</option><option value="admin">Diretor</option></select></div><p class="error-msg hidden" id="nu-err"></p><button class="btn btn-primary btn-block mt-1" onclick="addUser()">Criar</button></div>`,
+    `<div class="modal-header"><h3>Novo Usuário</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div><div class="modal-body"><div class="form-group"><label>Nome *</label><input id="nu-n" placeholder="Nome completo"/></div><div class="form-group"><label>E-mail *</label><input id="nu-e" type="email" placeholder="email@exemplo.com"/></div><div class="form-group"><label>Senha *</label><input id="nu-p" type="password" placeholder="Mínimo 8, com letras e números"/></div><div class="form-group"><label>Acesso</label><select id="nu-r"><option value="cliente">Cliente</option><option value="funcionario">Funcionário</option><option value="admin">Diretor</option></select></div><p class="error-msg hidden" id="nu-err"></p><button class="btn btn-primary btn-block mt-1" onclick="addUser()">Criar</button></div>`,
   );
 }
 async function addUser() {
@@ -218,8 +218,9 @@ async function addUser() {
     pass = document.getElementById('nu-p')?.value,
     role = document.getElementById('nu-r')?.value,
     errEl = document.getElementById('nu-err');
-  if (!name || !email || (pass?.length || 0) < 6) {
-    errEl.textContent = 'Preencha todos (senha mín. 6).';
+  const fraca = Senha.forca(pass);
+  if (!name || !email || fraca) {
+    errEl.textContent = !name || !email ? 'Preencha nome e e-mail.' : fraca;
     errEl.classList.remove('hidden');
     return;
   }
@@ -258,8 +259,21 @@ async function saveEditUser(id) {
     errEl.classList.remove('hidden');
     return;
   }
+  if (pass && Senha.forca(pass)) {
+    errEl.textContent = Senha.forca(pass);
+    errEl.classList.remove('hidden');
+    return;
+  }
+  // Nunca deixar a loja sem nenhum Diretor
+  const todos = await DB.getAllUsers();
+  const atual = todos.find((x) => x.id === id);
+  if (atual?.role === 'admin' && role !== 'admin' && todos.filter((x) => x.role === 'admin').length <= 1) {
+    errEl.textContent = 'A loja precisa de pelo menos um Diretor.';
+    errEl.classList.remove('hidden');
+    return;
+  }
   const upd = { name, email, role, isDefault: false };
-  if (pass && pass.length >= 6) upd.password = pass;
+  if (pass) upd.password = pass;
   await DB.updateUser(id, upd);
   toast('Usuário atualizado!', 'success');
   document.querySelector('.modal-overlay')?.remove();
@@ -267,6 +281,12 @@ async function saveEditUser(id) {
 }
 async function deleteUser(id) {
   if (!confirm('Remover este usuário?')) return;
+  const todos = await DB.getAllUsers();
+  const alvo = todos.find((x) => x.id === id);
+  if (alvo?.role === 'admin' && todos.filter((x) => x.role === 'admin').length <= 1) {
+    toast('A loja precisa de pelo menos um Diretor.', 'warn');
+    return;
+  }
   await DB.deleteUser(id);
   toast('Usuário removido.', 'info');
   renderAdmin();
