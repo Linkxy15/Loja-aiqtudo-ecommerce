@@ -2,7 +2,16 @@ const test = require('node:test');
 const assert = require('node:assert');
 const Calc = require('../../js/calc.js');
 
-const prod = (id, o = {}) => ({ id, name: 'P' + id, category: 'Vestidos', priceRetail: 100, priceWholesale: 80, stock: 10, active: true, ...o });
+const prod = (id, o = {}) => ({
+  id,
+  name: 'P' + id,
+  category: 'Vestidos',
+  priceRetail: 100,
+  priceWholesale: 80,
+  stock: 10,
+  active: true,
+  ...o,
+});
 const CUPONS = {
   PCT10: { tipo: 'pct', val: 10 },
   FIXO20: { tipo: 'fixo', val: 20 },
@@ -18,7 +27,10 @@ test('arred arredonda para centavos', () => {
 test('carrinho: varejo abaixo do mínimo, atacado a partir dele', () => {
   const um = [{ product: prod(1), qty: 2 }];
   assert.deepStrictEqual(Calc.carrinho(um, 3), { n: 2, isW: false, sub: 200 });
-  const tres = [{ product: prod(1), qty: 2 }, { product: prod(2), qty: 1 }];
+  const tres = [
+    { product: prod(1), qty: 2 },
+    { product: prod(2), qty: 1 },
+  ];
   assert.deepStrictEqual(Calc.carrinho(tres, 3), { n: 3, isW: true, sub: 240 });
 });
 
@@ -45,13 +57,26 @@ test('taxaPagamento: débito 3%, crédito 5%, PIX zero', () => {
 });
 
 test('frete por distância usa a tabela e o último valor como teto', () => {
-  const tab = [{ atekm: 5, valor: 0 }, { atekm: 15, valor: 8 }, { atekm: 999, valor: 40 }];
+  const tab = [
+    { atekm: 5, valor: 0 },
+    { atekm: 15, valor: 8 },
+    { atekm: 999, valor: 40 },
+  ];
   assert.strictEqual(Calc.fretePorKm(5, tab), 0);
   assert.strictEqual(Calc.fretePorKm(6, tab), 8);
   assert.strictEqual(Calc.fretePorKm(5000, tab), 40);
-  assert.strictEqual(Calc.estimarKm({ localidade: 'Manaus', uf: 'AM' }, { localidade: 'manaus', uf: 'AM' }), 5);
-  assert.strictEqual(Calc.estimarKm({ localidade: 'Manaus', uf: 'AM' }, { localidade: 'Parintins', uf: 'AM' }), 40);
-  assert.strictEqual(Calc.estimarKm({ localidade: 'Manaus', uf: 'AM' }, { localidade: 'São Paulo', uf: 'SP' }), 200);
+  assert.strictEqual(
+    Calc.estimarKm({ localidade: 'Manaus', uf: 'AM' }, { localidade: 'manaus', uf: 'AM' }),
+    5,
+  );
+  assert.strictEqual(
+    Calc.estimarKm({ localidade: 'Manaus', uf: 'AM' }, { localidade: 'Parintins', uf: 'AM' }),
+    40,
+  );
+  assert.strictEqual(
+    Calc.estimarKm({ localidade: 'Manaus', uf: 'AM' }, { localidade: 'São Paulo', uf: 'SP' }),
+    200,
+  );
 });
 
 test('total soma frete e taxa e subtrai o desconto, sem erro de ponto flutuante', () => {
@@ -66,17 +91,42 @@ test('ajustarEstoque remove esgotados/pausados, reduz quantidades e não altera 
     { product: prod(4, { stock: 5 }), qty: 1 },
   ];
   const copia = JSON.stringify(cart);
-  const produtos = [prod(1, { stock: 5, priceRetail: 110 }), prod(2, { stock: 2 }), prod(3, { stock: 0 }), prod(4, { stock: 9, active: false })];
+  const produtos = [
+    prod(1, { stock: 5, priceRetail: 110 }),
+    prod(2, { stock: 2 }),
+    prod(3, { stock: 0 }),
+    prod(4, { stock: 9, active: false }),
+  ];
   const r = Calc.ajustarEstoque(cart, produtos);
-  assert.deepStrictEqual(r.cart.map((i) => [i.product.id, i.qty]), [[1, 3], [2, 2]]);
+  assert.deepStrictEqual(
+    r.cart.map((i) => [i.product.id, i.qty]),
+    [
+      [1, 3],
+      [2, 2],
+    ],
+  );
   assert.strictEqual(r.cart[0].product.priceRetail, 110);
   assert.strictEqual(r.avisos.length, 3);
   assert.strictEqual(JSON.stringify(cart), copia);
 });
 
 test('itemDePedido guarda só o necessário e descarta a imagem', () => {
-  const item = { qty: 2, product: prod(7, { imageData: 'data:image/png;base64,AAAA', imageUrl: 'x', description: 'longa', stock: 3 }) };
+  const item = {
+    qty: 2,
+    product: prod(7, {
+      imageData: 'data:image/png;base64,AAAA',
+      imageUrl: 'x',
+      description: 'longa',
+      stock: 3,
+    }),
+  };
   const r = Calc.itemDePedido(item);
-  assert.deepStrictEqual(Object.keys(r.product).sort(), ['category', 'id', 'name', 'priceRetail', 'priceWholesale']);
+  assert.deepStrictEqual(Object.keys(r.product).sort(), [
+    'category',
+    'id',
+    'name',
+    'priceRetail',
+    'priceWholesale',
+  ]);
   assert.strictEqual(r.qty, 2);
 });

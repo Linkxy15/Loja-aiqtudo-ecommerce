@@ -9,10 +9,10 @@ CREATE TABLE IF NOT EXISTS users (
   id         BIGSERIAL PRIMARY KEY,
   name       TEXT NOT NULL,
   email      TEXT UNIQUE NOT NULL,
-  password   TEXT NOT NULL,  -- base64 simples
+  password   TEXT NOT NULL,  -- hash PBKDF2 (pbkdf2$iter$salt$hash); nunca a senha em texto
   role       TEXT NOT NULL DEFAULT 'cliente', -- cliente | funcionario | admin
   avatar_emoji TEXT DEFAULT '',
-  avatar_color TEXT DEFAULT '#E8879A',
+  avatar_color TEXT DEFAULT '#7A1D3A',
   phone      TEXT DEFAULT '',
   is_default BOOLEAN DEFAULT FALSE,
   created_at TIMESTAMPTZ DEFAULT NOW()
@@ -75,17 +75,12 @@ CREATE TABLE IF NOT EXISTS settings (
   value JSONB
 );
 
--- INSERÇÕES PADRÃO
-INSERT INTO users (name, email, password, role, is_default)
-VALUES
-  ('Diretor AiqTudo',  'diretor@aiqtudo.com',  encode('diretor123'::bytea,'base64'),  'admin',       TRUE),
-  ('Gerente AiqTudo',  'gerente@aiqtudo.com',  encode('gerente123'::bytea,'base64'),  'funcionario', TRUE)
-ON CONFLICT (email) DO NOTHING;
+-- CONTAS: este script NÃO cria usuários com senha conhecida.
+-- No primeiro acesso ao site, a tela de login pede para criar a conta do Diretor.
 
--- RLS (Row Level Security) — opcional mas recomendado
--- ALTER TABLE users    ENABLE ROW LEVEL SECURITY;
--- ALTER TABLE products ENABLE ROW LEVEL SECURITY;
--- etc.
+-- RLS (Row Level Security): NÃO ative ainda com o login atual (a chave anon faz todas as
+-- operações e o site quebraria). A proteção completa exige migrar para o Supabase Auth.
+-- Veja SEGURANCA.md, seção "Plano para publicar".
 
 -- ================================================================
 --  CONFIGURAÇÃO NO CÓDIGO (js/config.js)

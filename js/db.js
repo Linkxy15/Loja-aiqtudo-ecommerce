@@ -145,65 +145,32 @@ const DB = {
     });
   },
 
+  // Contas de demonstração só existem no modo local (navegador). Com o Supabase ligado NÃO se
+  // criam contas com senha conhecida: o primeiro acesso cria o Diretor (veja auth.js).
   async _seed() {
-    if (SB.ok()) {
-      const a = await SB.sel('users', 'role=eq.admin&limit=1');
-      if (!a.length) {
-        await SB.ins('users', {
-          name: 'Diretor AiqTudo',
-          email: 'diretor@aiqtudo.com',
-          password: btoa('diretor123'),
-          role: 'admin',
-          is_default: true,
-        });
-        await SB.ins('users', {
-          name: 'Gerente AiqTudo',
-          email: 'gerente@aiqtudo.com',
-          password: btoa('gerente123'),
-          role: 'funcionario',
-          is_default: true,
-        });
-      }
-      if (!(await SB.sel('users', 'email=eq.cliente@aiqtudo.com&limit=1')).length) {
-        await SB.ins('users', {
-          name: 'Cliente Teste',
-          email: 'cliente@aiqtudo.com',
-          password: btoa('cliente123'),
-          role: 'cliente',
-          is_default: true,
-        });
-      }
-    } else {
-      const us = await this._all('users');
-      if (!us.some((u) => u.role === 'admin'))
-        await this._add('users', {
-          name: 'Diretor AiqTudo',
-          email: 'diretor@aiqtudo.com',
-          password: btoa('diretor123'),
-          role: 'admin',
-          isDefault: true,
-          createdAt: new Date().toISOString(),
-        });
-      if (!us.some((u) => u.role === 'funcionario' && u.isDefault))
-        await this._add('users', {
-          name: 'Gerente AiqTudo',
-          email: 'gerente@aiqtudo.com',
-          password: btoa('gerente123'),
-          role: 'funcionario',
-          isDefault: true,
-          createdAt: new Date().toISOString(),
-        });
-      // Conta de teste para clientes (remover antes de vender de verdade)
-      if (!us.some((u) => u.email === 'cliente@aiqtudo.com'))
-        await this._add('users', {
-          name: 'Cliente Teste',
-          email: 'cliente@aiqtudo.com',
-          password: btoa('cliente123'),
-          role: 'cliente',
-          isDefault: true,
-          createdAt: new Date().toISOString(),
-        });
+    if (SB.ok()) return;
+    const us = await this._all('users');
+    const demo = [
+      ['Diretor AiqTudo', 'diretor@aiqtudo.com', 'diretor123', 'admin'],
+      ['Gerente AiqTudo', 'gerente@aiqtudo.com', 'gerente123', 'funcionario'],
+      ['Cliente Teste', 'cliente@aiqtudo.com', 'cliente123', 'cliente'],
+    ];
+    for (const [name, email, senha, role] of demo) {
+      if (us.some((u) => u.email === email)) continue;
+      await this._add('users', {
+        name,
+        email,
+        password: await Senha.hash(senha),
+        role,
+        isDefault: true,
+        createdAt: new Date().toISOString(),
+      });
     }
+  },
+  // Só no modo nuvem: ainda não existe nenhum Diretor (primeiro acesso)
+  async semAdmin() {
+    if (!SB.ok()) return false;
+    return (await SB.sel('users', 'role=eq.admin&limit=1')).length === 0;
   },
 
   // ---- Normalização Supabase camelCase ----
@@ -313,7 +280,10 @@ const DB = {
   async authenticate(email, password) {
     const u = await this.findUserByEmail(email);
     if (!u) return null;
-    if (u.password !== btoa(password)) return null;
+    const v = await Senha.verificar(password, u.password);
+    if (!v.ok) return null;
+    // Conta antiga (btoa): troca para o hash novo agora que a senha foi confirmada
+    if (v.atualizar) await this.updateUser(u.id, { password });
     const { password: _, ...safe } = u;
     return safe;
   },
@@ -324,16 +294,17 @@ const DB = {
         .trim()
         .toLowerCase(),
     };
+    const hash = await Senha.hash(d.password);
     if (SB.ok()) {
       const r = await SB.ins('users', {
         name: d.name,
         email: d.email,
-        password: btoa(d.password),
+        password: hash,
         role: d.role || 'cliente',
       });
       return r?.id;
     }
-    return this._add('users', { ...d, password: btoa(d.password), createdAt: new Date().toISOString() });
+    return this._add('users', { ...d, password: hash, createdAt: new Date().toISOString() });
   },
   async updateUser(id, d) {
     if (SB.ok()) {
@@ -342,7 +313,7 @@ const DB = {
       if (d.email !== undefined) p.email = d.email;
       if (d.phone !== undefined) p.phone = d.phone;
       if (d.role !== undefined) p.role = d.role;
-      if (d.password !== undefined) p.password = btoa(d.password);
+      if (d.password !== undefined) p.password = await Senha.hash(d.password);
       if (d.avatarEmoji !== undefined) p.avatar_emoji = d.avatarEmoji;
       if (d.avatarColor !== undefined) p.avatar_color = d.avatarColor;
       if (d.isDefault !== undefined) p.is_default = d.isDefault;
@@ -351,7 +322,7 @@ const DB = {
     const ex = await this._get('users', id);
     if (!ex) return false;
     const upd = { ...ex, ...d };
-    if (d.password) upd.password = btoa(d.password);
+    if (d.password) upd.password = await Senha.hash(d.password);
     await this._put('users', upd);
     return true;
   },

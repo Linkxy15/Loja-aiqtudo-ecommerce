@@ -17,11 +17,13 @@ function openLoginModal(cb) {
     </div>`);
   authTab('login');
 }
-function authTab(tab, btn) {
+async function authTab(tab, btn) {
   $$('#auth-sw .ts-btn').forEach((b) => b.classList.remove('active'));
   (btn || $$('#auth-sw .ts-btn')[tab === 'login' ? 0 : 1])?.classList.add('active');
   const el = document.getElementById('auth-body');
   if (!el) return;
+  const primeiro = await DB.semAdmin();
+  if (primeiro && tab === 'login') tab = 'cadastro';
   if (tab === 'login') {
     el.innerHTML = `<div class="form-group"><label>E-mail</label><input id="a-em" type="email" placeholder="seu@email.com" autocomplete="email"/></div>
       <div class="form-group"><label>Senha</label><input id="a-pw" type="password" placeholder="Sua senha" autocomplete="current-password"/></div>
@@ -35,9 +37,9 @@ function authTab(tab, btn) {
       50,
     );
   } else {
-    el.innerHTML = `<div class="form-group"><label>Nome completo</label><input id="r-nm" placeholder="Seu nome" autocomplete="name"/></div>
+    el.innerHTML = `${primeiro ? '<div class="info-box" style="margin-bottom:1rem"><svg class=ic><use href=#i-key></use></svg><span>Primeiro acesso: esta conta será a do <strong>Diretor</strong> da loja.</span></div>' : ''}<div class="form-group"><label>Nome completo</label><input id="r-nm" placeholder="Seu nome" autocomplete="name"/></div>
       <div class="form-group"><label>E-mail</label><input id="r-em" type="email" placeholder="seu@email.com"/></div>
-      <div class="form-group"><label>Senha</label><input id="r-pw" type="password" placeholder="Mínimo 6 caracteres"/></div>
+      <div class="form-group"><label>Senha</label><input id="r-pw" type="password" placeholder="Mínimo 8, com letras e números" autocomplete="new-password"/></div>
       <p class="error-msg hidden" id="r-err"></p>
       <button class="btn btn-primary btn-block mt-2" onclick="doRegister()">Criar conta</button>`;
   }
@@ -58,8 +60,9 @@ async function doRegister() {
     email = document.getElementById('r-em')?.value.trim(),
     pass = document.getElementById('r-pw')?.value,
     errEl = document.getElementById('r-err');
-  if (!name || !email || (pass?.length || 0) < 6) {
-    errEl.textContent = 'Preencha todos (senha mín. 6 chars).';
+  const fraca = Senha.forca(pass);
+  if (!name || !email || fraca) {
+    errEl.textContent = !name || !email ? 'Preencha nome e e-mail.' : fraca;
     errEl.classList.remove('hidden');
     return;
   }
@@ -68,7 +71,8 @@ async function doRegister() {
     errEl.classList.remove('hidden');
     return;
   }
-  const id = await DB.createUser({ name, email, password: pass, role: 'cliente' });
+  const role = (await DB.semAdmin()) ? 'admin' : 'cliente';
+  const id = await DB.createUser({ name, email, password: pass, role });
   const u = await DB.get('users', id);
   const { password: _, ...safe } = u;
   authOk(safe);

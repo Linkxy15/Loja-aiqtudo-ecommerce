@@ -20,18 +20,26 @@ test('CRC16-CCITT bate com o vetor de referência', () => {
 
 test('payload tem os campos na ordem certa e CRC válido', () => {
   const p = PIX.payload(cfg, 123.4, 'Manaus');
-  assert.deepStrictEqual(tlv(p).map((x) => x[0]), ['00', '01', '26', '52', '53', '54', '58', '59', '60', '62', '63']);
+  assert.deepStrictEqual(
+    tlv(p).map((x) => x[0]),
+    ['00', '01', '26', '52', '53', '54', '58', '59', '60', '62', '63'],
+  );
   assert.strictEqual(PIX.crc16(p.slice(0, -4)), p.slice(-4));
   const d = Object.fromEntries(tlv(p));
   assert.strictEqual(d['54'], '123.40');
   assert.strictEqual(d['53'], '986');
   assert.strictEqual(d['59'], 'AIQTUDO MODA');
   assert.strictEqual(d['60'], 'MANAUS');
-  assert.deepStrictEqual(tlv(d['26']), [['00', 'br.gov.bcb.pix'], ['01', 'loja@exemplo.com']]);
+  assert.deepStrictEqual(tlv(d['26']), [
+    ['00', 'br.gov.bcb.pix'],
+    ['01', 'loja@exemplo.com'],
+  ]);
 });
 
 test('nome e cidade perdem acentos e respeitam os limites do BR Code', () => {
-  const d = Object.fromEntries(tlv(PIX.payload({ ...cfg, nome: 'Açaí & Cia da Moda Feminina Ltda' }, 10, 'São José dos Pinhais')));
+  const d = Object.fromEntries(
+    tlv(PIX.payload({ ...cfg, nome: 'Açaí & Cia da Moda Feminina Ltda' }, 10, 'São José dos Pinhais')),
+  );
   assert.ok(d['59'].length <= 25 && /^[A-Z0-9 .\-]+$/.test(d['59']));
   assert.ok(d['60'].length <= 15);
 });
