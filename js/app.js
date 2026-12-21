@@ -470,14 +470,14 @@ async function renderContato(){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:start">
       <div class="card"><div class="card-body">
         <p class="section-label">Fale conosco</p>
-        <p class="footer-contact">📞 ${esc(STORE_CONFIG.phone)}</p>
-        <p class="footer-contact">📧 <a href="mailto:${esc(STORE_CONFIG.email)}">${esc(STORE_CONFIG.email)}</a></p>
-        <p class="footer-contact">💬 <a href="https://wa.me/${esc(STORE_CONFIG.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></p>
-        <p class="footer-contact">📷 <a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">${esc(STORE_CONFIG.instagram)}</a></p>
+        <p class="contact-line">📞 ${esc(STORE_CONFIG.phone)}</p>
+        <p class="contact-line">📧 <a href="mailto:${esc(STORE_CONFIG.email)}">${esc(STORE_CONFIG.email)}</a></p>
+        <p class="contact-line">💬 <a href="https://wa.me/${esc(STORE_CONFIG.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></p>
+        <p class="contact-line">📷 <a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">${esc(STORE_CONFIG.instagram)}</a></p>
         <p class="section-label" style="margin-top:1.25rem">Endereço</p>
-        <p class="footer-contact">📍 ${esc(a.rua)}, ${esc(a.numero)} — ${esc(a.bairro)}<br/>${esc(a.cidade)}/${esc(a.estado)} · CEP ${esc(a.cep)}</p>
+        <p class="contact-line">📍 ${esc(a.rua)}, ${esc(a.numero)} — ${esc(a.bairro)}<br/>${esc(a.cidade)}/${esc(a.estado)} · CEP ${esc(a.cep)}</p>
         <p class="section-label" style="margin-top:1.25rem">Horário de atendimento</p>
-        <p class="footer-contact" style="white-space:pre-line">${esc(FOOTER_CONFIG.horario)}</p>
+        <p class="contact-line" style="white-space:pre-line">${esc(FOOTER_CONFIG.horario)}</p>
       </div></div>
       <div class="card"><div class="card-body">
         <p class="section-label">Envie uma mensagem</p>
