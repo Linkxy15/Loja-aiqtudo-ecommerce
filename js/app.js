@@ -420,7 +420,7 @@ function renderFooter(){
     <div class="footer-col">
       <p class="footer-col-title">Contato</p>
       ${STORE_CONFIG.phone?`<p class="footer-contact">📞 ${esc(STORE_CONFIG.phone)}</p>`:''}
-      <p class="footer-contact">📧 ${esc(STORE_CONFIG.email)}</p>
+      ${STORE_CONFIG.email?`<p class="footer-contact">📧 ${esc(STORE_CONFIG.email)}</p>`:''}
       <p class="footer-contact">📍 ${esc(STORE_CONFIG.address.rua)}, ${esc(STORE_CONFIG.address.numero)} — ${esc(STORE_CONFIG.address.cidade)}/${esc(STORE_CONFIG.address.estado)}</p>
       <p class="footer-contact" style="margin-top:.5rem;white-space:pre-line">${esc(FOOTER_CONFIG.horario)}</p>
     </div>
@@ -481,7 +481,7 @@ async function renderContato(){
       <div class="card"><div class="card-body">
         <p class="section-label">Fale conosco</p>
         ${STORE_CONFIG.phone?`<p class="contact-line">📞 ${esc(STORE_CONFIG.phone)}</p>`:''}
-        <p class="contact-line">📧 <a href="mailto:${esc(STORE_CONFIG.email)}">${esc(STORE_CONFIG.email)}</a></p>
+        ${STORE_CONFIG.email?`<p class="contact-line">📧 <a href="mailto:${esc(STORE_CONFIG.email)}">${esc(STORE_CONFIG.email)}</a></p>`:''}
         ${wa?`<p class="contact-line">💬 <a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a></p>`:''}
         <p class="contact-line">📷 <a href="https://instagram.com/${esc(ig)}" target="_blank" rel="noopener">${esc(STORE_CONFIG.instagram)}</a></p>
         <p class="section-label" style="margin-top:1.25rem">Endereço</p>

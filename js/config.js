@@ -21,11 +21,11 @@ const SUPABASE_ANON = '';   // ex: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
 const STORE_CONFIG = {
   name:         'AiqTudo',
   slogan:       'Moda Feminina Atacado & Varejo',
-  phone:        '',                       // opcional: telefone exibido no site (ex.: '(92) 98526-2103'). Vazio = não aparece
-  email:        'contato@aiqtudo.com',
+  phone:        '(92) 98423-1648',        // telefone oficial exibido no site. Vazio = não aparece
+  email:        '',                       // opcional. Vazio = não aparece (a loja não usa e-mail)
   instagram:    '@aiqtudo_modas',
-  whatsappLink: 'https://bit.ly/AIQTUDO', // link do WhatsApp da loja (usado nos botões do site)
-  whatsapp:     '',                       // opcional: só dígitos com DDI (ex.: '5592985262103'). Se preenchido, a mensagem do Contato já vai pronta no WhatsApp
+  whatsappLink: 'https://bit.ly/AIQTUDO', // link curto do WhatsApp (usado só se 'whatsapp' abaixo estiver vazio)
+  whatsapp:     '5592984231648',          // só dígitos com DDI. Com número, a mensagem do Contato já vai pronta no WhatsApp
 
   // 📍 Endereço físico (usado para cálculo de frete)
   address: {
@@ -88,6 +88,7 @@ const CUPONS = {
 //  ✏️  Edite aqui sua chave PIX real
 // ----------------------------------------------------------------
 const PIX_CONFIG = {
+  // ⚠️ CHAVE DE TESTE: troque pela chave oficial da loja antes de vender de verdade.
   // Tipos de chave: 'cpf', 'cnpj', 'email', 'telefone', 'aleatoria'
   tipo:  'telefone',
   chave: '+5592985262103',   // celular da loja: +55 (92) 98526-2103
