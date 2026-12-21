@@ -277,6 +277,9 @@ const DB = {
     });
   },
   async findUserByEmail(email) {
+    email = String(email || '')
+      .trim()
+      .toLowerCase();
     if (SB.ok()) {
       const r = await SB.sel('users', `email=eq.${encodeURIComponent(email)}&limit=1`);
       return r.length ? this.nu(r[0]) : null;
@@ -296,6 +299,12 @@ const DB = {
     return safe;
   },
   async createUser(d) {
+    d = {
+      ...d,
+      email: String(d.email || '')
+        .trim()
+        .toLowerCase(),
+    };
     if (SB.ok()) {
       const r = await SB.ins('users', {
         name: d.name,
@@ -423,8 +432,8 @@ const DB = {
         pagamento: d.pagamento,
         entrega: d.entrega,
         endereco: JSON.stringify(d.endereco || {}),
-        payment_confirmed: d.paymentConfirmed || false,
-        status: 'Aguardando pagamento',
+        payment_confirmed: !!d.paymentConfirmed,
+        status: d.paymentConfirmed ? 'Confirmado' : 'Aguardando pagamento',
       };
       const r = await SB.ins('orders', p);
       return r?.id;
@@ -432,8 +441,9 @@ const DB = {
     return this._add('orders', {
       ...d,
       date: new Date().toISOString(),
-      status: 'Aguardando pagamento',
-      paymentConfirmed: false,
+      // cartão aprovado nasce confirmado; PIX nasce aguardando até a loja conferir o pagamento
+      paymentConfirmed: !!d.paymentConfirmed,
+      status: d.paymentConfirmed ? 'Confirmado' : 'Aguardando pagamento',
     });
   },
   async updateOrderStatus(id, status) {
@@ -557,6 +567,8 @@ const DB = {
     );
   },
   async importData(js) {
+    // Importar gravaria só no navegador e ignoraria o banco na nuvem: bloqueia nesse modo
+    if (SB.ok()) throw new Error('Importação indisponível com o banco na nuvem ativo.');
     const d = JSON.parse(js);
     if (d.products) {
       await this._clr('products');
