@@ -10,7 +10,7 @@ function renderFooter() {
   // <svg class=ic><use href=#i-edit></use></svg> EDITE o conteúdo do footer em js/config.js <svg class=ic><use href=#i-arrow-right></use></svg> FOOTER_CONFIG
   ft.innerHTML = `<div class="footer-inner">
     <div class="footer-col">
-      <p class="footer-brand"><span class="wm">Ai<i>Q</i>tudo</span></p>
+      <p class="footer-brand"><span class="wm">AiqTudo</span></p>
       <p class="footer-about">${esc(FOOTER_CONFIG.sobre)}</p>
       <div class="footer-social">
         ${waLink() ? `<a href="${esc(waLink())}" target="_blank" rel="noopener" class="social-btn"><svg class=ic><use href=#i-whatsapp></use></svg> WhatsApp</a>` : ''}

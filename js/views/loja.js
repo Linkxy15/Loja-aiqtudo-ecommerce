@@ -50,8 +50,8 @@ async function renderLoja() {
       ${active.length > 0 ? `<div class="hero-progress" id="hero-progress">${heroProgressoHTML()}</div>` : ''}
     </div>
     <div class="hero-art" aria-hidden="true">
-      <span class="big-q">Q</span>
-      <span class="hero-tag">AiqTudo Modas<br/>Manaus, AM</span>
+      <span class="sw sw1"></span><span class="sw sw2"></span><span class="sw sw3"></span><span class="sw sw4"></span><span class="sw sw5"></span>
+      <span class="hero-tag">Manaus, AM</span>
     </div>
   </section>
 
@@ -177,7 +177,7 @@ function openProductDetail(id) {
     <button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button>
   </div>
   <div class="modal-body" style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
-    <div>${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" style="width:100%;border-radius:var(--radius);object-fit:cover;max-height:300px"/>` : `<div style="height:240px;background:linear-gradient(135deg,#FFF0F4,#FFE8EE);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:4rem"><svg class=ic><use href=#i-shirt></use></svg></div>`}</div>
+    <div>${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" style="width:100%;border-radius:var(--radius);object-fit:cover;max-height:300px"/>` : `<div style="height:240px;background:var(--beige);color:var(--border2);display:flex;align-items:center;justify-content:center;font-size:4rem"><svg class=ic><use href=#i-shirt></use></svg></div>`}</div>
     <div>
       <span class="chip rose" style="margin-bottom:.75rem;display:inline-block">${esc(p.category || '')}</span>
       <p style="color:var(--muted);font-size:.9rem;margin-bottom:1rem;line-height:1.6">${esc(p.description || '')}</p>
