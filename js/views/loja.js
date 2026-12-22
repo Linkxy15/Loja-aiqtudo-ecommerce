@@ -59,7 +59,7 @@ async function renderLoja() {
         ${active.length > 0 ? `<div class="hero-progress" id="hero-progress">${heroProgressoHTML()}</div>` : ''}
       </li>
       <li><strong>Entrega ou retirada</strong><span>Receba em casa ou retire na loja, na Cidade Nova.</span></li>
-      <li><strong>Pague como preferir</strong><span>PIX sem taxa, débito ou crédito.</span></li>
+      <li><strong>${DB.isCloud() ? 'Pague com PIX' : 'Pague como preferir'}</strong><span>${DB.isCloud() ? 'Sem taxa, com QR Code ou Copia e Cola.' : 'PIX sem taxa, débito ou crédito.'}</span></li>
     </ul>
   </section>
 
