@@ -64,3 +64,14 @@ Em um projeto Supabase vazio, execute `SUPABASE_SETUP.sql` no SQL Editor e coloq
 
 ---
 Desenvolvido por **João Vitor de Sousa Pereira**.
+
+## Publicação
+
+O site está em https://aiqtudo.pages.dev (Cloudflare Pages). Um push no GitHub **não** atualiza o site; para publicar, rode no Git Bash:
+
+```bash
+rm -rf dist && mkdir dist && cp -r index.html css js LICENCA-icones.txt _headers dist/
+npx wrangler pages deploy dist --project-name aiqtudo --branch main
+```
+
+No lançamento, apague a linha `X-Robots-Tag` do arquivo `_headers` para o Google poder mostrar a loja.
