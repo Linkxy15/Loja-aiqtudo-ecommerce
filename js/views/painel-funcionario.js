@@ -61,9 +61,11 @@ async function renderFuncBody() {
           <span class="serif" style="font-size:1.2rem">${fmt(o.total || 0)}</span>
         </div>
         <div class="order-items">${(o.items || []).map((i) => `<span class="item-pill">${esc(i.product.name)}${i.size ? ` (${esc(i.size)})` : ''} ×${i.qty}</span>`).join('')}</div>
+        ${entregaHTML(o)}
         <div class="order-footer">
           <select class="status-select" onchange="updStatus(${o.id},this.value)">${['Aguardando pagamento', 'Confirmado', 'Em separação', 'Enviado', 'Entregue', 'Cancelado'].map((s) => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
           ${!o.paymentConfirmed && o.status !== 'Cancelado' ? `<button class="btn btn-primary btn-xs" onclick="confirmarPagamento(${o.id})"><svg class=ic><use href=#i-check></use></svg> Confirmar pagamento</button>` : ''}
+          <button class="btn btn-secondary btn-xs" onclick="verPedido(${o.id})">Ver detalhes</button>
           <button class="btn btn-secondary btn-xs" onclick="openChat(${o.id})"><svg class=ic><use href=#i-chat></use></svg> Chat</button>
         </div>
       </div></div>`,

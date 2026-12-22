@@ -270,6 +270,39 @@ const ok = (cond, msg) => {
   ok(t2.venda.P === 0 && t2.venda.G === 4, 'venda baixa só o tamanho comprado');
   ok(t2.cancel.P === 2 && t2.tot === 6, 'cancelar devolve ao tamanho certo');
 
+  // Detalhes do pedido: a equipe vê o endereço completo, sem HTML injetado
+  await page.evaluate(async () => {
+    G.cart = [{ product: G.products.find((p) => p.name === 'Vestido Azul'), qty: 1, size: 'M' }];
+    G.delivery = {
+      tipo: 'entrega',
+      pagamento: 'pix',
+      endereco: {
+        cep: '69090-355',
+        rua: 'Rua <i>das Flores</i>',
+        numero: '42',
+        bairro: 'Cidade Nova',
+        cidade: 'Manaus',
+        estado: 'AM',
+        complemento: 'Apto 7',
+      },
+    };
+    await finalizarPedido(false);
+    G.funcTab = 'pedidos';
+    await navigate('funcionario');
+  });
+  const temEndereco = (t) =>
+    ['Rua <i>das Flores</i>, nº 42', 'Apto 7', 'Cidade Nova — Manaus/AM', '69090-355'].every((x) => t.includes(x));
+  ok(
+    temEndereco(await page.locator('.order-header ~ .pedido-entrega').first().innerText()),
+    'cartão do pedido mostra o endereço completo para a equipe',
+  );
+  await page.locator('button:has-text("Ver detalhes")').first().click();
+  await page.waitForSelector('.modal .sum-total');
+  const det = await page.locator('.modal').innerText();
+  ok(temEndereco(det) && /1 × R\$\s100,00/.test(det), 'detalhes mostram endereço, itens e valores');
+  if (process.env.FOTO) await page.screenshot({ path: process.env.FOTO });
+  await page.click('.modal .btn-icon');
+
   // Carrinho esvaziado mostra a tela de carrinho vazio
   await page.evaluate(async () => {
     G.cartStep = 1;

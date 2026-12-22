@@ -1018,3 +1018,9 @@ td.actions-cell .btn:last-child{margin-right:0}
 .size-stock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:.6rem;margin-bottom:1rem}
 .size-stock-cell{display:flex;flex-direction:column;gap:.25rem;margin:0}
 .size-stock-cell span{font:500 .7rem/1 var(--sans);letter-spacing:.12em}
+
+/* Entrega ou retirada, no cartão e nos detalhes do pedido */
+.pedido-entrega {
+  margin: 0.75rem 0;
+  user-select: text;
+}
