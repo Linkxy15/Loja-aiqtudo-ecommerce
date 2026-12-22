@@ -1,97 +1,393 @@
 -- ================================================================
---  AIQTUDO — Backend Supabase (PostgreSQL)
---  Execute este SQL no Supabase SQL Editor
---  Guia: https://supabase.com/dashboard → SQL Editor → New Query
+--  AIQTUDO — Banco de dados (Supabase / PostgreSQL)
+--  Execute UMA vez, em um projeto Supabase vazio: SQL Editor > New query.
+--  Já aplicado no projeto "aiqtudo" (São Paulo) pela migration schema_seguro_aiqtudo.
+--
+--  Para criar o primeiro Diretor: cadastre-se pelo site e depois rode aqui
+--    update public.profiles set role = 'admin' where email = 'SEU_EMAIL';
 -- ================================================================
 
--- 1. USUÁRIOS
-CREATE TABLE IF NOT EXISTS users (
-  id         BIGSERIAL PRIMARY KEY,
-  name       TEXT NOT NULL,
-  email      TEXT UNIQUE NOT NULL,
-  password   TEXT NOT NULL,  -- hash PBKDF2 (pbkdf2$iter$salt$hash); nunca a senha em texto
-  role       TEXT NOT NULL DEFAULT 'cliente', -- cliente | funcionario | admin
-  avatar_emoji TEXT DEFAULT '',
-  avatar_color TEXT DEFAULT '#7A1D3A',
-  phone      TEXT DEFAULT '',
-  is_default BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMPTZ DEFAULT NOW()
+-- 1. TABELAS
+create table public.profiles (
+  id bigint generated always as identity primary key,
+  auth_id uuid not null unique references auth.users(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 80),
+  email text not null,
+  phone text not null default '' check (char_length(phone) <= 30),
+  role text not null default 'cliente' check (role in ('cliente','funcionario','admin')),
+  avatar_color text not null default '#7A1D3A' check (avatar_color ~ '^#[0-9A-Fa-f]{6}$'),
+  created_at timestamptz not null default now()
 );
 
--- 2. PRODUTOS
-CREATE TABLE IF NOT EXISTS products (
-  id              BIGSERIAL PRIMARY KEY,
-  name            TEXT NOT NULL,
-  category        TEXT DEFAULT '',
-  description     TEXT DEFAULT '',
-  price_retail    NUMERIC(10,2) NOT NULL DEFAULT 0,
-  price_wholesale NUMERIC(10,2) NOT NULL DEFAULT 0,
-  stock           INT DEFAULT 0,          -- total (soma de size_stock quando há tamanhos)
-  size_stock      JSONB DEFAULT '{}',     -- estoque por tamanho, ex.: {"P":3,"M":2,"G":0}
-  sizes           TEXT DEFAULT '',
-  image_url       TEXT DEFAULT '',
-  image_data      TEXT DEFAULT '',  -- base64
-  active          BOOLEAN DEFAULT TRUE,
-  sales_count     INT DEFAULT 0,
-  created_at      TIMESTAMPTZ DEFAULT NOW()
+create table public.products (
+  id bigint generated always as identity primary key,
+  name text not null check (char_length(name) between 1 and 200),
+  category text not null default '',
+  description text not null default '',
+  price_retail numeric(10,2) not null check (price_retail >= 0),
+  price_wholesale numeric(10,2) not null check (price_wholesale >= 0),
+  stock int not null default 0 check (stock >= 0),
+  size_stock jsonb not null default '{}' check (jsonb_typeof(size_stock) = 'object'),
+  sizes text not null default '',
+  image_url text not null default '',
+  image_data text not null default '',
+  active boolean not null default true,
+  sales_count int not null default 0,
+  created_at timestamptz not null default now()
 );
 
--- 3. PEDIDOS
-CREATE TABLE IF NOT EXISTS orders (
-  id              BIGSERIAL PRIMARY KEY,
-  user_id         BIGINT REFERENCES users(id) ON DELETE SET NULL,
-  user_name       TEXT NOT NULL,
-  items           JSONB NOT NULL DEFAULT '[]',
-  subtotal        NUMERIC(10,2) DEFAULT 0,
-  desconto        NUMERIC(10,2) DEFAULT 0,
-  cupom           TEXT DEFAULT '',
-  frete           NUMERIC(10,2) DEFAULT 0,
-  total           NUMERIC(10,2) DEFAULT 0,
-  is_wholesale    BOOLEAN DEFAULT FALSE,
-  total_items     INT DEFAULT 0,
-  pagamento       TEXT DEFAULT 'cartao',
-  entrega         TEXT DEFAULT 'entrega',
-  endereco        JSONB DEFAULT '{}',
-  status          TEXT DEFAULT 'Confirmado',
-  payment_confirmed BOOLEAN DEFAULT FALSE,
-  created_at      TIMESTAMPTZ DEFAULT NOW()
+create table public.orders (
+  id bigint generated always as identity primary key,
+  user_id bigint references public.profiles(id) on delete set null,
+  user_name text not null,
+  items jsonb not null,
+  subtotal numeric(10,2) not null,
+  desconto numeric(10,2) not null default 0,
+  cupom text not null default '',
+  frete numeric(10,2) not null default 0,
+  total numeric(10,2) not null,
+  is_wholesale boolean not null default false,
+  total_items int not null,
+  pagamento text not null default 'pix' check (pagamento = 'pix'),
+  entrega text not null check (entrega in ('entrega','retirada')),
+  endereco jsonb not null default '{}',
+  status text not null default 'Aguardando pagamento'
+    check (status in ('Aguardando pagamento','Confirmado','Em separação','Enviado','Entregue','Cancelado')),
+  payment_confirmed boolean not null default false,
+  created_at timestamptz not null default now()
 );
+create index on public.orders (user_id);
 
--- 4. MENSAGENS (chat)
-CREATE TABLE IF NOT EXISTS messages (
-  id         BIGSERIAL PRIMARY KEY,
-  order_id   BIGINT REFERENCES orders(id) ON DELETE CASCADE,
-  type       TEXT DEFAULT 'user',  -- user | system
-  from_id    BIGINT REFERENCES users(id) ON DELETE SET NULL,
-  from_name  TEXT NOT NULL,
-  from_role  TEXT DEFAULT 'cliente',
-  text       TEXT NOT NULL,
-  read_by    JSONB DEFAULT '[]',  -- array de user_ids que leram
-  created_at TIMESTAMPTZ DEFAULT NOW()
+create table public.messages (
+  id bigint generated always as identity primary key,
+  order_id bigint not null references public.orders(id) on delete cascade,
+  type text not null default 'user' check (type in ('user','system')),
+  from_id bigint references public.profiles(id) on delete set null,
+  from_name text not null,
+  from_role text not null default 'cliente',
+  text text not null check (char_length(text) between 1 and 2000),
+  read_by jsonb not null default '[]',
+  created_at timestamptz not null default now()
 );
+create index on public.messages (order_id);
+create index on public.messages (from_id);
 
--- 5. CONFIGURAÇÕES
-CREATE TABLE IF NOT EXISTS settings (
-  key   TEXT PRIMARY KEY,
-  value JSONB
+create table public.coupons (
+  code text primary key check (code = upper(code)),
+  descricao text not null,
+  tipo text not null check (tipo in ('pct','fixo','frete')),
+  val numeric(10,2) not null default 0 check (val >= 0),
+  active boolean not null default true
 );
+insert into public.coupons (code, descricao, tipo, val) values
+  ('AIQTUDO10','10% de desconto em todo o pedido','pct',10),
+  ('BEMVINDO','R$20,00 de desconto','fixo',20),
+  ('FRETE0','Frete grátis no pedido','frete',0),
+  ('VERAO25','25% de desconto — Promoção Verão','pct',25);
 
--- CONTAS: este script NÃO cria usuários com senha conhecida.
--- No primeiro acesso ao site, a tela de login pede para criar a conta do Diretor.
+-- Uma única linha com as regras de preço
+create table public.store_rules (
+  id int primary key default 1 check (id = 1),
+  min_atacado int not null default 3,
+  frete_gratis_min numeric(10,2) not null default 200,
+  frete_manaus numeric(10,2) not null default 0,
+  frete_amazonas numeric(10,2) not null default 18,
+  frete_brasil numeric(10,2) not null default 40,
+  frete_sem_cep numeric(10,2) not null default 25
+);
+insert into public.store_rules default values;
 
--- APLICADO no projeto Supabase "aiqtudo" (sa-east-1) via migration schema_inicial_aiqtudo.
--- RLS (Row Level Security): NÃO ative ainda com o login atual (a chave anon faz todas as
--- operações e o site quebraria). A proteção completa exige migrar para o Supabase Auth.
--- Veja SEGURANCA.md, seção "Plano para publicar".
+-- 2. FUNÇÕES INTERNAS (schema private não é exposto pela API)
+create schema private;
+grant usage on schema private to anon, authenticated;
 
--- ================================================================
---  CONFIGURAÇÃO NO CÓDIGO (js/config.js)
--- ================================================================
--- Após criar o projeto no Supabase:
--- 1. Acesse: https://supabase.com/dashboard/project/SEU_PROJETO/settings/api
--- 2. Copie "Project URL" e "anon public" key
--- 3. Cole em js/config.js conforme indicado
+create function private.meu_id() returns bigint language sql stable security definer set search_path = '' as
+$$ select id from public.profiles where auth_id = (select auth.uid()) $$;
+create function private.meu_papel() returns text language sql stable security definer set search_path = '' as
+$$ select role from public.profiles where auth_id = (select auth.uid()) $$;
+create function private.eh_equipe() returns boolean language sql stable security definer set search_path = '' as
+$$ select coalesce(private.meu_papel() in ('funcionario','admin'), false) $$;
+create function private.eh_admin() returns boolean language sql stable security definer set search_path = '' as
+$$ select coalesce(private.meu_papel() = 'admin', false) $$;
 
+-- Toda conta nova nasce como cliente, não importa o que o navegador envie
+create function private.novo_usuario() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (auth_id, name, email)
+  values (new.id,
+    left(coalesce(nullif(trim(new.raw_user_meta_data->>'name'), ''), split_part(new.email, '@', 1)), 80),
+    new.email);
+  return new;
+end $$;
+create trigger aiq_novo_usuario after insert on auth.users
+  for each row execute function private.novo_usuario();
 
--- Se a tabela products já existia sem estoque por tamanho:
--- ALTER TABLE products ADD COLUMN IF NOT EXISTS size_stock JSONB DEFAULT '{}';
+create function private.email_alterado() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update public.profiles set email = new.email where auth_id = new.id;
+  return new;
+end $$;
+create trigger aiq_email_alterado after update of email on auth.users
+  for each row execute function private.email_alterado();
+
+-- Calcula o pedido somente com dados do banco
+create function private.calcular(p_itens jsonb, p_cupom text, p_entrega text, p_cep text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  r public.store_rules; c public.coupons; i record;
+  v_itens jsonb := '[]'; v_n int := 0; v_var numeric := 0; v_ata numeric := 0;
+  v_sub numeric; v_desc numeric := 0; v_frete numeric; v_cep text; v_ataque boolean;
+begin
+  if p_itens is null or jsonb_typeof(p_itens) <> 'array' or jsonb_array_length(p_itens) not between 1 and 100 then
+    raise exception 'Carrinho vazio ou inválido.';
+  end if;
+  if p_entrega is null or p_entrega not in ('entrega','retirada') then
+    raise exception 'Forma de entrega inválida.';
+  end if;
+  if exists (select 1 from jsonb_array_elements(p_itens) e
+             where coalesce(e->>'qty','') !~ '^[1-9][0-9]{0,2}$' or coalesce(e->>'id','') !~ '^[0-9]{1,15}$') then
+    raise exception 'Quantidade inválida no carrinho.';
+  end if;
+  select * into r from public.store_rules where id = 1;
+
+  for i in
+    select x.pid, x.size, x.qty, p.name, p.category, p.price_retail, p.price_wholesale, p.active
+    from (select (e->>'id')::bigint pid, left(upper(trim(coalesce(e->>'size',''))), 20) size, sum((e->>'qty')::int)::int qty
+          from jsonb_array_elements(p_itens) e group by 1, 2) x
+    left join public.products p on p.id = x.pid
+    order by x.pid, x.size
+  loop
+    if i.active is not true then
+      raise exception 'Um produto do carrinho não está mais disponível.';
+    end if;
+    v_n := v_n + i.qty;
+    v_var := v_var + i.price_retail * i.qty;
+    v_ata := v_ata + i.price_wholesale * i.qty;
+    v_itens := v_itens || jsonb_build_object('qty', i.qty, 'size', i.size, 'product', jsonb_build_object(
+      'id', i.pid, 'name', i.name, 'category', i.category,
+      'priceRetail', i.price_retail, 'priceWholesale', i.price_wholesale));
+  end loop;
+
+  v_ataque := v_n >= r.min_atacado;
+  v_sub := case when v_ataque then v_ata else v_var end;
+
+  if coalesce(trim(p_cupom), '') <> '' then
+    select * into c from public.coupons where code = upper(trim(p_cupom)) and active;
+    if not found then raise exception 'Cupom inválido ou expirado.'; end if;
+    v_desc := case c.tipo when 'pct' then least(round(v_sub * c.val / 100, 2), v_sub)
+                          when 'fixo' then least(c.val, v_sub) else 0 end;
+  end if;
+
+  -- Frete pela faixa do CEP: 690xx = Manaus; 692xx e 694xx a 698xx = interior do Amazonas
+  v_cep := regexp_replace(coalesce(p_cep, ''), '\D', '', 'g');
+  v_frete := case
+    when p_entrega = 'retirada' or c.tipo = 'frete' or v_sub >= r.frete_gratis_min then 0
+    when length(v_cep) <> 8 then r.frete_sem_cep
+    when v_cep like '690%' then r.frete_manaus
+    when left(v_cep, 3) in ('691','692','694','695','696','697','698') then r.frete_amazonas
+    else r.frete_brasil end;
+
+  return jsonb_build_object('n', v_n, 'isW', v_ataque, 'sub', v_sub, 'desc', v_desc, 'frete', v_frete,
+    'taxa', 0, 'total', v_sub - v_desc + v_frete, 'cupom', coalesce(c.code, ''), 'itens', v_itens);
+end $$;
+
+-- p_sinal 1 = venda (tira do estoque); -1 = cancelamento (devolve)
+create function private.mover_estoque(p_itens jsonb, p_sinal int)
+returns void language plpgsql security definer set search_path = '' as $$
+declare i record; p public.products; v_atual int; v_novo jsonb; v_total int;
+begin
+  for i in select (e->'product'->>'id')::bigint pid, e->>'size' size, (e->>'qty')::int qty
+           from jsonb_array_elements(p_itens) e order by 1, 2
+  loop
+    select * into p from public.products where id = i.pid for update;
+    if not found then continue; end if;
+    if p.size_stock <> '{}'::jsonb then
+      if p_sinal = 1 and not (p.size_stock ? i.size) then
+        raise exception 'Escolha um tamanho disponível para "%".', p.name;
+      end if;
+      v_atual := coalesce((p.size_stock->>i.size)::int, 0);
+      v_novo := jsonb_set(p.size_stock, array[i.size], to_jsonb(v_atual - p_sinal * i.qty));
+      select sum(value::int) into v_total from jsonb_each_text(v_novo);
+    else
+      v_atual := p.stock; v_novo := p.size_stock; v_total := p.stock - p_sinal * i.qty;
+    end if;
+    if p_sinal = 1 and v_atual < i.qty then
+      raise exception 'Estoque insuficiente de "%": restam %.', p.name, v_atual;
+    end if;
+    update public.products set stock = v_total, size_stock = v_novo,
+      sales_count = greatest(0, sales_count + p_sinal * i.qty) where id = p.id;
+  end loop;
+end $$;
+
+create function private.msg_sistema(p_pedido bigint, p_texto text) returns void
+language sql security definer set search_path = '' as
+$$ insert into public.messages (order_id, type, from_name, from_role, text)
+   values (p_pedido, 'system', 'Sistema', 'sistema', p_texto) $$;
+
+-- 3. FUNÇÕES QUE O SITE CHAMA
+create function public.cotar_pedido(p_itens jsonb, p_cupom text, p_entrega text, p_cep text)
+returns jsonb language sql stable security definer set search_path = '' as
+$$ select private.calcular(p_itens, p_cupom, p_entrega, p_cep) - 'itens' $$;
+
+create function public.validar_cupom(p_codigo text) returns jsonb
+language sql stable security definer set search_path = '' as
+$$ select jsonb_build_object('code', code, 'desc', descricao, 'tipo', tipo, 'val', val)
+   from public.coupons where code = upper(trim(p_codigo)) and active $$;
+
+create function public.criar_pedido(p_itens jsonb, p_cupom text, p_entrega text, p_endereco jsonb, p_total numeric)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare u public.profiles; v jsonb; v_end jsonb := '{}'; v_id bigint;
+begin
+  -- A trava no perfil impede que envios simultâneos furem o limite de pedidos
+  select * into u from public.profiles where auth_id = auth.uid() for update;
+  if not found then raise exception 'Entre na sua conta para comprar.'; end if;
+  if (select count(*) from public.orders where user_id = u.id and status = 'Aguardando pagamento') >= 5 then
+    raise exception 'Você já tem 5 pedidos aguardando pagamento. Conclua um deles antes de fazer outro.';
+  end if;
+  if p_entrega = 'entrega' then
+    if regexp_replace(coalesce(p_endereco->>'cep',''), '\D', '', 'g') !~ '^[0-9]{8}$'
+       or coalesce(trim(p_endereco->>'numero'),'') = '' then
+      raise exception 'Informe o CEP e o número do endereço.';
+    end if;
+    select jsonb_object_agg(k, left(coalesce(p_endereco->>k,''), 150)) into v_end
+    from unnest(array['cep','numero','rua','bairro','cidade','estado','complemento']) k;
+  end if;
+
+  v := private.calcular(p_itens, p_cupom, p_entrega, p_endereco->>'cep');
+  perform private.mover_estoque(v->'itens', 1);
+  -- Refaz a conta com os produtos já travados: o preço não muda mais daqui em diante
+  v := private.calcular(p_itens, p_cupom, p_entrega, p_endereco->>'cep');
+  if p_total is distinct from (v->>'total')::numeric then
+    raise exception 'Os valores do pedido mudaram. Confira o carrinho e tente de novo.';
+  end if;
+
+  insert into public.orders (user_id, user_name, items, subtotal, desconto, cupom, frete, total,
+                             is_wholesale, total_items, entrega, endereco)
+  values (u.id, u.name, v->'itens', (v->>'sub')::numeric, (v->>'desc')::numeric, v->>'cupom',
+          (v->>'frete')::numeric, (v->>'total')::numeric, (v->>'isW')::boolean, (v->>'n')::int, p_entrega, v_end)
+  returning id into v_id;
+  perform private.msg_sistema(v_id, 'Pedido recebido! Aguardando o pagamento por PIX.');
+  return v_id;
+end $$;
+
+create function public.mudar_status(p_pedido bigint, p_status text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare o public.orders;
+begin
+  if not private.eh_equipe() then raise exception 'Sem permissão.'; end if;
+  select * into o from public.orders where id = p_pedido for update;
+  if not found then raise exception 'Pedido não encontrado.'; end if;
+  if o.status = p_status then return; end if;
+  if p_status = 'Cancelado' then
+    perform private.mover_estoque(o.items, -1);
+    perform private.msg_sistema(o.id, 'Pedido cancelado. As peças voltaram ao estoque.');
+  elsif o.status = 'Cancelado' then
+    perform private.mover_estoque(o.items, 1);
+  end if;
+  update public.orders set status = p_status where id = o.id;
+end $$;
+
+create function public.confirmar_pagamento(p_pedido bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare o public.orders;
+begin
+  if not private.eh_equipe() then raise exception 'Sem permissão.'; end if;
+  select * into o from public.orders where id = p_pedido for update;
+  if not found then raise exception 'Pedido não encontrado.'; end if;
+  if o.status = 'Cancelado' then raise exception 'Este pedido está cancelado.'; end if;
+  if o.payment_confirmed then return; end if;
+  update public.orders set payment_confirmed = true,
+    status = case when status = 'Aguardando pagamento' then 'Confirmado' else status end where id = o.id;
+  perform private.msg_sistema(o.id, 'Pagamento confirmado pela loja. Pedido confirmado!');
+end $$;
+
+create function public.enviar_mensagem(p_pedido bigint, p_texto text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u public.profiles; o public.orders;
+begin
+  select * into u from public.profiles where auth_id = auth.uid();
+  select * into o from public.orders where id = p_pedido;
+  if u.id is null or o.id is null or (o.user_id is distinct from u.id and u.role = 'cliente') then
+    raise exception 'Sem permissão.';
+  end if;
+  if o.status in ('Entregue','Cancelado') then raise exception 'Este pedido foi encerrado.'; end if;
+  if char_length(trim(coalesce(p_texto,''))) not between 1 and 2000 then
+    raise exception 'A mensagem deve ter de 1 a 2000 caracteres.';
+  end if;
+  insert into public.messages (order_id, from_id, from_name, from_role, text, read_by)
+  values (o.id, u.id, u.name, u.role, trim(p_texto), jsonb_build_array(u.id));
+end $$;
+
+create function public.marcar_lidas(p_pedido bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_id bigint := private.meu_id();
+begin
+  if v_id is null or not (private.eh_equipe()
+     or exists (select 1 from public.orders where id = p_pedido and user_id = v_id)) then
+    raise exception 'Sem permissão.';
+  end if;
+  update public.messages set read_by = read_by || to_jsonb(v_id)
+  where order_id = p_pedido and type = 'user' and not read_by @> to_jsonb(v_id);
+end $$;
+
+create function public.definir_papel(p_usuario bigint, p_papel text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  -- Trava os Diretores para que duas trocas simultâneas não deixem a loja sem nenhum
+  perform 1 from public.profiles where role = 'admin' order by id for update;
+  if not private.eh_admin() then raise exception 'Sem permissão.'; end if;
+  if p_papel <> 'admin' and not exists (select 1 from public.profiles where role = 'admin' and id <> p_usuario) then
+    raise exception 'A loja precisa de pelo menos um Diretor.';
+  end if;
+  update public.profiles set role = p_papel where id = p_usuario;
+  if not found then raise exception 'Usuário não encontrado.'; end if;
+end $$;
+
+create function public.remover_usuario(p_usuario bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.eh_admin() then raise exception 'Sem permissão.'; end if;
+  if p_usuario = private.meu_id() then raise exception 'Você não pode remover a própria conta.'; end if;
+  delete from auth.users where id = (select auth_id from public.profiles where id = p_usuario);
+end $$;
+
+-- 4. PERMISSÕES: tudo fechado; abre só o necessário
+alter table public.profiles enable row level security;
+alter table public.products enable row level security;
+alter table public.orders enable row level security;
+alter table public.messages enable row level security;
+alter table public.coupons enable row level security;
+alter table public.store_rules enable row level security;
+
+revoke all on all tables in schema public from anon, authenticated;
+revoke all on all functions in schema public from public, anon, authenticated;
+revoke all on all functions in schema private from public, anon, authenticated;
+
+grant select on public.products to anon, authenticated;
+grant insert, update on public.products to authenticated;
+grant select on public.profiles, public.orders, public.messages to authenticated;
+grant update (name, phone, avatar_color) on public.profiles to authenticated;
+grant execute on function private.eh_equipe() to anon, authenticated;
+grant execute on function private.eh_admin(), private.meu_id() to authenticated;
+grant execute on function
+  public.cotar_pedido(jsonb,text,text,text), public.validar_cupom(text),
+  public.criar_pedido(jsonb,text,text,jsonb,numeric), public.mudar_status(bigint,text),
+  public.confirmar_pagamento(bigint), public.enviar_mensagem(bigint,text), public.marcar_lidas(bigint),
+  public.definir_papel(bigint,text), public.remover_usuario(bigint) to authenticated;
+
+create policy "ver produtos" on public.products for select to anon, authenticated
+  using (active or (select private.eh_equipe()));
+create policy "equipe cria produtos" on public.products for insert to authenticated
+  with check ((select private.eh_equipe()));
+create policy "equipe edita produtos" on public.products for update to authenticated
+  using ((select private.eh_equipe())) with check ((select private.eh_equipe()));
+create policy "ver perfil" on public.profiles for select to authenticated
+  using (auth_id = (select auth.uid()) or (select private.eh_admin()));
+create policy "editar perfil" on public.profiles for update to authenticated
+  using (auth_id = (select auth.uid()) or (select private.eh_admin()))
+  with check (auth_id = (select auth.uid()) or (select private.eh_admin()));
+create policy "ver pedidos" on public.orders for select to authenticated
+  using (user_id = (select private.meu_id()) or (select private.eh_equipe()));
+create policy "ver mensagens" on public.messages for select to authenticated
+  using ((select private.eh_equipe()) or order_id in
+    (select id from public.orders where user_id = (select private.meu_id())));

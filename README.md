@@ -33,42 +33,34 @@ O projeto foi construído utilizando tecnologias web modernas sem a necessidade 
 ##  Estrutura do Projeto
 
 ```text
-├── index.html          # Ponto de entrada da aplicação
-├── css/
-│   └── styles.css      # Design System, Layout e Animações
-└── js/
-    ├── config.js       # Configurações de negócio (Preços, PIX, APIs)
-    ├── db.js           # Camada de abstração de dados (Supabase + IndexedDB)
-    └── app.js          # Lógica de negócio, rotas e renderização
-├── SUPABASE_SETUP.sql  # Script de criação das tabelas no banco de dados
-└── README.md           # Documentação do projeto
+index.html            Página única da loja
+css/styles.css        Visual
+js/config.js          Dados da loja, PIX e conexão com o Supabase
+js/calc.js            Cálculos do carrinho (modo local)
+js/db.js              Acesso aos dados: Supabase ou banco local do navegador
+js/auth.js, core.js   Login e navegação
+js/views/             Uma tela por arquivo
+tests/                Testes unitários e no navegador
+SUPABASE_SETUP.sql    Tabelas, permissões e funções do banco
+SEGURANCA.md          Como a loja é protegida e o que falta para vender
 ```
 
-##  Configuração e Instalação
+##  Como rodar
 
-### 1. Configurar o Banco de Dados (Supabase)
-1. Crie um projeto gratuito no [Supabase](https://supabase.com/).
-2. Vá até a aba **SQL Editor** e crie uma "New Query".
-3. Copie o conteúdo do arquivo `SUPABASE_SETUP.sql` e execute-o para criar as tabelas (`users`, `products`, `orders`, `messages`, `settings`).
-
-### 2. Configurar a Aplicação
-No arquivo `js/config.js`, preencha as suas credenciais do Supabase encontradas em *Settings -> API*:
-```javascript
-const SUPABASE_URL  = 'SUA_URL_DO_SUPABASE';
-const SUPABASE_ANON = 'SUA_CHAVE_ANON_DO_SUPABASE';
+```bash
+npm install
+npx playwright install chromium   # só para os testes no navegador
+npm test
+npm run test:e2e
 ```
 
-### 3. Execução
-Como o projeto utiliza ES Modules em alguns contextos ou chamadas de API, recomenda-se rodar através de um servidor local (como a extensão "Live Server" do VS Code ou `python -m http.server`).
+Para abrir o site, use a extensão **Live Server** do VS Code no `index.html`.
+Com `SUPABASE_URL` vazio em `js/config.js`, a loja roda no modo local, com contas de demonstração.
 
-##  Recomendações de Segurança
+##  Banco de dados
 
-Para um ambiente de produção, considere as seguintes melhorias:
-* **Hashing de Senhas:** Atualmente, as senhas são armazenadas em Base64 para fins didáticos. Utilize o sistema de autenticação nativo do Supabase (*Auth*) para produção.
-* **Row Level Security (RLS):** Ative as políticas de RLS no Supabase para garantir que usuários acessem apenas seus próprios dados.
-
+Em um projeto Supabase vazio, execute `SUPABASE_SETUP.sql` no SQL Editor e coloque a URL e a chave
+**publicável** em `js/config.js`. O início do arquivo SQL explica como criar o primeiro Diretor.
 
 ---
 Desenvolvido por **João Vitor de Sousa Pereira**.
-README.md
-Exibindo README.md.

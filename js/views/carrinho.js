@@ -34,6 +34,15 @@ function calcCart() {
 // Todos os valores do pedido atual de uma vez (usado em todas as etapas do carrinho).
 // Retirada na loja e cupom de frete grátis zeram o frete.
 async function totaisAtuais(pagamento = G.delivery.pagamento) {
+  // Na nuvem quem faz a conta é o banco: alterar valores no navegador não muda o pedido
+  if (DB.isCloud()) {
+    G.delivery.pagamento = 'pix'; // o cartão ainda não tem operadora de verdade
+    return DB.cotarPedido(G.cart, {
+      cupom: G.cupom,
+      tipo: G.delivery.tipo,
+      cep: G.delivery.endereco?.cep,
+    });
+  }
   const base = calcCart();
   const desc = Calc.desconto(base.sub, G.cupom, CUPONS);
   const semFrete = G.delivery.tipo === 'retirada' || Calc.cupomDeFrete(G.cupom, CUPONS);
@@ -53,7 +62,25 @@ async function renderCarrinho() {
     <div class="stepper">${labels.map((l, i) => `<div class="step-item ${G.cartStep === i + 1 ? 'active' : ''} ${G.cartStep > i + 1 ? 'done' : ''}"><div class="step-dot">${G.cartStep > i + 1 ? '<svg class=ic><use href=#i-check></use></svg>' : i + 1}</div><span>${l}</span></div>${i < labels.length - 1 ? '<div class="step-line"></div>' : ''}`).join('')}</div>
     <div id="cart-panel" class="panel-in"></div>
   </div>`;
-  await ({ 1: cartStep1, 2: cartStep2, 3: cartStep3, 4: cartStep4 }[G.cartStep] || cartStep1)();
+  const passo = { 1: cartStep1, 2: cartStep2, 3: cartStep3, 4: cartStep4 }[G.cartStep] || cartStep1;
+  try {
+    await passo();
+  } catch (e) {
+    if (!e.aiq) throw e;
+    // Pode ser um produto pausado ou um cupom vencido: ajusta o carrinho e deixa tentar de novo
+    G.cupom = null;
+    const painel = document.getElementById('cart-panel');
+    if (painel)
+      painel.innerHTML = `<div class="empty-state"><p>${esc(e.message)}</p><button class="btn btn-primary mt-2" onclick="atualizarCarrinho()">Atualizar carrinho</button></div>`;
+  }
+}
+async function atualizarCarrinho() {
+  const avisos = await validarEstoqueCarrinho();
+  avisos.forEach((a) => toast(esc(a), 'warn', 6000));
+  G.cartStep = 1;
+  updateNav();
+  updateBadge();
+  await renderCarrinho();
 }
 async function goStep(s) {
   if (s > G.cartStep && s <= 3) {
@@ -171,8 +198,9 @@ async function onCepChange(cep) {
       if (f('a-cid')) f('a-cid').value = d.localidade || '';
       if (f('a-uf')) f('a-uf').value = d.uf || 'SP';
       // Atualiza preview de frete
-      const { sub } = calcCart();
-      const fr = await calcFrete(cep, sub);
+      const fr = DB.isCloud()
+        ? (await DB.cotarPedido(G.cart, { cupom: G.cupom, tipo: 'entrega', cep })).frete
+        : await calcFrete(cep, calcCart().sub);
       const pv = document.getElementById('frete-preview');
       if (pv)
         pv.innerHTML = `<svg class=ic><use href=#i-truck></use></svg> Frete estimado: <strong>${fr === 0 ? 'Grátis' : fmt(fr)}</strong>`;
@@ -209,8 +237,8 @@ async function cartStep3() {
     <div class="card mb-1"><div class="card-body">
       <h3 style="margin-bottom:1.25rem">Forma de Pagamento</h3>
       <div class="pay-tabs" id="pay-tabs">
-        <button class="pay-tab${pago === 'debito' ? ' active' : ''}" onclick="selPay('debito',this)"><svg class=ic><use href=#i-card></use></svg> Débito <span class="pay-fee">+${(STORE_CONFIG.pagamento.debitoTaxa * 100).toFixed(0)}%</span></button>
-        <button class="pay-tab${pago === 'credito' ? ' active' : ''}" onclick="selPay('credito',this)"><svg class=ic><use href=#i-card></use></svg> Crédito <span class="pay-fee">+${(STORE_CONFIG.pagamento.creditoTaxa * 100).toFixed(0)}%</span></button>
+        ${DB.isCloud() ? '' : `<button class="pay-tab${pago === 'debito' ? ' active' : ''}" onclick="selPay('debito',this)"><svg class=ic><use href=#i-card></use></svg> Débito <span class="pay-fee">+${(STORE_CONFIG.pagamento.debitoTaxa * 100).toFixed(0)}%</span></button>
+        <button class="pay-tab${pago === 'credito' ? ' active' : ''}" onclick="selPay('credito',this)"><svg class=ic><use href=#i-card></use></svg> Crédito <span class="pay-fee">+${(STORE_CONFIG.pagamento.creditoTaxa * 100).toFixed(0)}%</span></button>`}
         <button class="pay-tab${pago === 'pix' ? ' active' : ''}" onclick="selPay('pix',this)"><svg class=ic><use href=#i-phone></use></svg> PIX <span class="pay-fee" style="color:var(--success)">sem taxa</span></button>
       </div>
       <div id="pay-body" class="panel-in" style="margin-top:1.25rem"></div>
@@ -272,22 +300,25 @@ function renderPayBody(tipo, total) {
       <div class="info-box"><span><svg class=ic><use href=#i-lock></use></svg></span> Dados protegidos com criptografia SSL</div>`;
     setPayConfirm(tipo, total);
   } else {
-    // PIX — usa configuração de js/config.js
-    // <svg class=ic><use href=#i-edit></use></svg> Para mudar o QR Code, edite PIX_CONFIG em js/config.js
-    // Payload "Copia e Cola" real (BR Code) com o valor do pedido — js/pix.js
-    let code = '';
-    try {
-      code = PIX.payload(PIX_CONFIG, total, STORE_CONFIG.address.cidade);
-    } catch (e) {
-      console.error('PIX', e);
-    }
-    const qrUrl =
-      PIX_CONFIG.qrCodeUrl ||
-      (code
-        ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(code)}`
-        : '');
-    G.pixCode = code;
-    el.innerHTML = `<div class="pix-box">
+    // O código PIX só aparece depois que o pedido existe e a peça está reservada
+    el.innerHTML = `<div class="info-box"><svg class=ic><use href=#i-info></use></svg><span>Ao fazer o pedido, suas peças ficam reservadas e o QR Code do PIX aparece na próxima tela.</span></div>`;
+    setPayConfirm('pix', total);
+  }
+}
+// QR Code e "Copia e Cola" (BR Code, js/pix.js) com o valor do pedido.
+// Para mudar a chave, edite PIX_CONFIG em js/config.js
+function pixBoxHTML(total) {
+  let code = '';
+  try {
+    code = PIX.payload(PIX_CONFIG, total, STORE_CONFIG.address.cidade);
+  } catch (e) {
+    console.error('PIX', e);
+  }
+  const qrUrl =
+    PIX_CONFIG.qrCodeUrl ||
+    (code ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(code)}` : '');
+  G.pixCode = code;
+  return `<div class="pix-box">
       <p class="text-muted" style="margin-bottom:1rem">Escaneie o QR Code com seu banco ou use o PIX Copia e Cola</p>
       ${qrUrl ? `<div class="qr-frame"><img src="${qrUrl}" width="200" height="200" alt="QR Code PIX"/></div>` : '<p class="error-msg">PIX indisponível: chave não configurada.</p>'}
       ${
@@ -298,10 +329,12 @@ function renderPayBody(tipo, total) {
           : ''
       }
       <p style="margin-top:.75rem;font-weight:600;color:var(--success)">Valor: ${fmt(total)}</p>
-      <div class="info-box" style="margin-top:.75rem;text-align:left"><svg class=ic><use href=#i-info></use></svg> Após pagar, clique em "Já paguei". A loja confere o pagamento e confirma o seu pedido.</div>
+      <div class="info-box" style="margin-top:.75rem;text-align:left"><svg class=ic><use href=#i-info></use></svg> Depois que você pagar, a loja confere o PIX e confirma o pedido.</div>
     </div>`;
-    setPayConfirm('pix', total);
-  }
+}
+function abrirPix(total) {
+  modal(`<div class="modal-header"><h3>Pagar com PIX</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
+  <div class="modal-body">${pixBoxHTML(total)}</div>`);
 }
 function setPayConfirm(tipo, total) {
   const el = document.getElementById('pay-confirm');
@@ -309,8 +342,7 @@ function setPayConfirm(tipo, total) {
   if (tipo === 'debito' || tipo === 'credito') {
     el.innerHTML = `<button class="btn btn-primary btn-block mt-2" style="padding:.9rem" onclick="confirmarCartao()"><svg class=ic><use href=#i-card></use></svg> Pagar ${fmt(total)} e Confirmar</button>`;
   } else {
-    el.innerHTML = `<div class="info-box" style="margin-top:1rem;margin-bottom:.75rem"><svg class=ic><use href=#i-phone></use></svg> Após realizar o PIX, confirme o pedido abaixo.</div>
-      <button class="btn btn-primary btn-block" style="padding:.9rem" onclick="confirmarPix()"><svg class=ic><use href=#i-check></use></svg> Já paguei — Enviar Pedido</button>`;
+    el.innerHTML = `<button class="btn btn-primary btn-block mt-2" style="padding:.9rem" onclick="confirmarPix()"><svg class=ic><use href=#i-check></use></svg> Fazer pedido e ver o PIX</button>`;
   }
 }
 async function confirmarCartao() {
@@ -341,6 +373,15 @@ async function confirmarPix() {
 }
 
 async function finalizarPedido(paymentConfirmed = false) {
+  if (G.enviando) return; // evita dois pedidos com clique duplo
+  G.enviando = true;
+  try {
+    await enviarPedido(paymentConfirmed);
+  } finally {
+    G.enviando = false;
+  }
+}
+async function enviarPedido(paymentConfirmed) {
   // Última checagem de estoque antes de criar o pedido
   const avisos = await validarEstoqueCarrinho();
   if (avisos.length) {
@@ -352,6 +393,15 @@ async function finalizarPedido(paymentConfirmed = false) {
     return;
   }
   const { sub, isW, n, desc, frete, total } = await totaisAtuais();
+  if (DB.isCloud()) {
+    const novo = await DB.criarPedido(G.cart, {
+      cupom: G.cupom,
+      tipo: G.delivery.tipo,
+      endereco: G.delivery.endereco,
+      total,
+    });
+    return pedidoCriado(novo);
+  }
 
   const id = await DB.createOrder({
     userId: G.user?.id || null,
@@ -387,7 +437,9 @@ async function finalizarPedido(paymentConfirmed = false) {
     readBy: [],
     text: `Nova compra!\n${G.user?.name || 'Visitante'}\nTotal: ${fmt(total)}\n${G.delivery.pagamento.toUpperCase()}\n${endStr}\n${isW ? 'ATACADO' : 'VAREJO'}\nStatus: ${paymentConfirmed ? 'Pagamento confirmado' : 'Aguardando confirmação'}`,
   });
-
+  await pedidoCriado(id);
+}
+async function pedidoCriado(id) {
   G.cart = [];
   G.cupom = null;
   G.delivery = { tipo: 'entrega', endereco: {}, pagamento: 'debito' };
@@ -397,7 +449,7 @@ async function finalizarPedido(paymentConfirmed = false) {
   updateBadge();
   G.cartStep = 4;
   G.lastOrder = await DB.get('orders', id);
-  renderCarrinho();
+  await renderCarrinho();
 }
 
 // Step 4: Sucesso
@@ -413,6 +465,7 @@ function cartStep4() {
     <h2>Pedido ${o.paymentConfirmed ? 'Confirmado' : 'Recebido'}!</h2>
     <p class="text-muted mt-1">Pedido #${o.id} · ${fmtDate(o.date)}</p>
     ${!o.paymentConfirmed ? `<div class="info-box" style="max-width:460px;margin:1rem auto"><svg class=ic><use href=#i-clock></use></svg> Aguardando confirmação de pagamento. Nossa equipe irá verificar e atualizar seu pedido.</div>` : ''}
+    ${!o.paymentConfirmed && o.pagamento === 'pix' ? `<div class="card" style="max-width:460px;margin:1rem auto 0"><div class="card-body">${pixBoxHTML(o.total)}</div></div>` : ''}
     <div class="card mt-3" style="max-width:460px;margin:1.5rem auto 0;text-align:left"><div class="card-body">
       <p class="section-label">Resumo</p>
       ${(o.items || [])
@@ -451,14 +504,15 @@ function sumCard(sub, isW, n, desc, frete, taxa, total, step) {
     <div class="trust-row"><span><svg class=ic><use href=#i-lock></use></svg> Seguro</span><span><svg class=ic><use href=#i-truck></use></svg> Rápido</span><span><svg class=ic><use href=#i-arrow-left></use></svg> Troca</span></div>
   </div></div></div>`;
 }
-function applyCupom() {
+async function applyCupom() {
   const v = (document.getElementById('cupom-in')?.value || '').toUpperCase().trim();
-  // <svg class=ic><use href=#i-edit></use></svg> Os cupons estão definidos em js/config.js <svg class=ic><use href=#i-arrow-right></use></svg> CUPONS
-  if (CUPONS[v]) {
-    G.cupom = v;
-    toast(`Cupom aplicado: ${CUPONS[v].desc}`, 'success');
-    cartStep1();
-  } else toast('Cupom inválido ou expirado.', 'warn');
+  // Modo local: cupons em js/config.js. Nuvem: tabela "coupons" do banco
+  const c = v ? await DB.buscarCupom(v) : null;
+  if (!c) return toast('Cupom inválido ou expirado.', 'warn');
+  CUPONS[v] = c;
+  G.cupom = v;
+  toast(`Cupom aplicado: ${esc(c.desc)}`, 'success');
+  await cartStep1();
 }
 async function cAdj(chave, d) {
   const item = G.cart.find((i) => Calc.chave(i) === chave);

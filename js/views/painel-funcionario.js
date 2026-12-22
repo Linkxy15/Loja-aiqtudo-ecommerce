@@ -140,7 +140,7 @@ async function updStatus(id, status) {
   if (!o || o.status === status) return;
   // Cancelar devolve as peças ao estoque; sair de "Cancelado" tira de novo
   const sinal = status === 'Cancelado' ? -1 : o.status === 'Cancelado' ? 1 : 0;
-  if (sinal !== 0) {
+  if (sinal !== 0 && !DB.isCloud()) {
     for (const i of o.items || []) await DB.updateProductStock(i.product.id, sinal * i.qty, i.size || '');
   }
   await DB.updateOrderStatus(id, status);

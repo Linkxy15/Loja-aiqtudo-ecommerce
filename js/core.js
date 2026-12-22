@@ -5,17 +5,28 @@ document.addEventListener('DOMContentLoaded', async () => {
   loaderOn(true);
   try {
     await DB.init();
-    const sv = sessionStorage.getItem('aiq_u');
-    if (sv)
-      try {
-        G.user = JSON.parse(sv);
-      } catch (e) {}
-    G.products = await DB.getAllProducts();
     G.cart = await DB.getCart();
+    if (DB.isCloud()) G.user = await DB.restaurarSessao();
+    else G.user = JSON.parse(sessionStorage.getItem('aiq_u'));
+    G.products = await DB.getAllProducts();
+  } catch (e) {
+    console.error(e);
+    if (e.aiq) toast(esc(e.message), 'error', 6000);
   } finally {
     loaderOn(false);
   }
   navigate(location.hash.replace('#', '').split('?')[0] || 'loja');
+});
+
+// Erros do banco em qualquer botão ou tela viram um aviso, em vez de falhar em silêncio
+window.addEventListener('unhandledrejection', (e) => {
+  if (!e.reason?.aiq) return;
+  e.preventDefault();
+  if (e.reason.codigo === 'sessao') {
+    G.user = null;
+    updateNav();
+  }
+  toast(esc(e.reason.message), 'error', 6000);
 });
 
 function loaderOn(on) {
@@ -132,7 +143,8 @@ function updateBadge() {
   el.textContent = n;
   el.style.display = n > 0 ? 'flex' : 'none';
 }
-function doLogout() {
+async function doLogout() {
+  await DB.sair();
   G.user = null;
   sessionStorage.removeItem('aiq_u');
   navigate('loja');

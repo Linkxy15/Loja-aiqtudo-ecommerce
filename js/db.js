@@ -6,68 +6,99 @@
 const DB_NAME = 'aiqtudo_v5',
   DB_VER = 1;
 
+// Erro com mensagem que pode ser mostrada para a pessoa (veja o aviso global em core.js)
+function erroLoja(msg, codigo = '') {
+  return Object.assign(new Error(msg), { aiq: true, codigo });
+}
+
+// Comunicação com o Supabase. Quem decide o que cada pessoa pode ler ou gravar é o banco
+// (regras RLS em SUPABASE_SETUP.sql); este código só envia os pedidos.
 const SB = {
   ok() {
     return !!(typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL && SUPABASE_ANON);
   },
-  hdr() {
-    return {
-      'Content-Type': 'application/json',
-      apikey: SUPABASE_ANON,
-      Authorization: `Bearer ${SUPABASE_ANON}`,
-      Prefer: 'return=representation',
-    };
-  },
-  url(t, q) {
-    return `${SUPABASE_URL}/rest/v1/${t}${q ? '?' + q : ''}`;
-  },
-  async sel(t, q) {
+  async _fetch(caminho, metodo, corpo, token) {
+    const headers = { 'Content-Type': 'application/json', apikey: SUPABASE_ANON };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (caminho.startsWith('/rest/')) headers.Prefer = 'return=representation';
+    let r;
     try {
-      const r = await fetch(this.url(t, q), { headers: this.hdr() });
-      if (!r.ok) {
-        console.error('SB sel', t, await r.text());
-        return [];
-      }
-      return r.json();
+      r = await fetch(SUPABASE_URL + caminho, {
+        method: metodo,
+        headers,
+        body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      });
     } catch (e) {
-      console.error(e);
-      return [];
+      throw erroLoja('Sem conexão com a loja. Verifique a internet e tente de novo.', 'rede');
     }
-  },
-  async ins(t, d) {
+    const txt = await r.text();
+    let j = null;
     try {
-      const r = await fetch(this.url(t), { method: 'POST', headers: this.hdr(), body: JSON.stringify(d) });
-      if (!r.ok) {
-        console.error('SB ins', t, await r.text());
-        return null;
-      }
-      const j = await r.json();
-      return Array.isArray(j) ? j[0] : j;
+      j = txt ? JSON.parse(txt) : null;
+    } catch (e) {}
+    if (r.ok) return j;
+    console.error('Supabase', r.status, caminho.split('?')[0], j);
+    // P0001 = mensagens escritas por nós nas funções do banco
+    const msg = j?.code === 'P0001' ? j.message : 'Não foi possível concluir. Tente de novo.';
+    throw erroLoja(msg, j?.error_code || j?.code || String(r.status));
+  },
+
+  // ---- Sessão (login) ----
+  sessao() {
+    try {
+      return JSON.parse(sessionStorage.getItem('aiq_s'));
     } catch (e) {
-      console.error(e);
       return null;
     }
   },
-  async upd(t, id, d) {
-    try {
-      const r = await fetch(this.url(t, `id=eq.${id}`), {
-        method: 'PATCH',
-        headers: this.hdr(),
-        body: JSON.stringify(d),
-      });
-      return r.ok;
-    } catch (e) {
-      console.error(e);
-      return false;
-    }
+  guardarSessao(s) {
+    if (!s) return sessionStorage.removeItem('aiq_s');
+    sessionStorage.setItem(
+      'aiq_s',
+      JSON.stringify({
+        access_token: s.access_token,
+        refresh_token: s.refresh_token,
+        expires_at: Number(s.expires_at) || Math.floor(Date.now() / 1000) + Number(s.expires_in || 3600),
+      }),
+    );
   },
-  async del(t, id) {
-    try {
-      const r = await fetch(this.url(t, `id=eq.${id}`), { method: 'DELETE', headers: this.hdr() });
-      return r.ok;
-    } catch (e) {
-      return false;
-    }
+  _renovando: null,
+  // Token válido da pessoa logada; renova quando está para vencer. Visitante: null
+  async token() {
+    const s = this.sessao();
+    if (!s) return null;
+    if (s.expires_at * 1000 > Date.now() + 60000) return s.access_token;
+    this._renovando ??= this._fetch('/auth/v1/token?grant_type=refresh_token', 'POST', {
+      refresh_token: s.refresh_token,
+    })
+      .then((n) => {
+        this.guardarSessao(n);
+        return n.access_token;
+      })
+      .catch((e) => {
+        if (e.codigo === 'rede') throw e;
+        this.guardarSessao(null);
+        throw erroLoja('Sua sessão expirou. Entre de novo.', 'sessao');
+      })
+      .finally(() => (this._renovando = null));
+    return this._renovando;
+  },
+
+  // ---- Tabelas e funções do banco ----
+  async sel(t, q) {
+    return this._fetch(`/rest/v1/${t}?${q}`, 'GET', undefined, await this.token());
+  },
+  async ins(t, d) {
+    return (await this._fetch(`/rest/v1/${t}`, 'POST', d, await this.token()))[0];
+  },
+  async upd(t, id, d) {
+    const r = await this._fetch(`/rest/v1/${t}?id=eq.${id}`, 'PATCH', d, await this.token());
+    // Sem permissão, o banco não dá erro: simplesmente não altera nenhuma linha
+    if (!r?.length) throw erroLoja('Você não tem permissão para fazer isso.');
+    return true;
+  },
+  async rpc(nome, args) {
+    return this._fetch(`/rest/v1/rpc/${nome}`, 'POST', args, await this.token());
   },
 };
 
@@ -167,19 +198,29 @@ const DB = {
       });
     }
   },
-  // Só no modo nuvem: ainda não existe nenhum Diretor (primeiro acesso)
-  async semAdmin() {
-    if (!SB.ok()) return false;
-    // Não usa SB.sel: ele devolve [] também quando o banco falha, e uma falha
-    // não pode ser confundida com "não existe Diretor".
-    try {
-      const r = await fetch(SB.url('users', 'select=id&role=eq.admin&limit=1'), { headers: SB.hdr() });
-      if (!r.ok) return false;
-      return (await r.json()).length === 0;
-    } catch (e) {
-      console.error(e);
-      return false;
+  // Modo nuvem: recupera quem está logado ao abrir a página (ou ao voltar do link do e-mail)
+  async restaurarSessao() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('access_token')) {
+      SB.guardarSessao(Object.fromEntries(h));
+      history.replaceState(null, '', location.pathname);
     }
+    return this.eu();
+  },
+  async eu() {
+    if (!SB.sessao()) return null;
+    const { sub } = JSON.parse(atob((await SB.token()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const r = await SB.sel('profiles', `auth_id=eq.${sub}`);
+    return r.length ? this.nu(r[0]) : null;
+  },
+  async sair() {
+    if (!SB.ok() || !SB.sessao()) return;
+    try {
+      await SB._fetch('/auth/v1/logout?scope=local', 'POST', undefined, await SB.token());
+    } catch (e) {
+      // sai deste navegador mesmo se o servidor não responder
+    }
+    SB.guardarSessao(null);
   },
 
   // ---- Normalização Supabase camelCase ----
@@ -189,12 +230,9 @@ const DB = {
       id: u.id,
       name: u.name,
       email: u.email,
-      password: u.password,
       role: u.role,
-      avatarEmoji: u.avatar_emoji || '',
       avatarColor: u.avatar_color || '#7A1D3A',
       phone: u.phone || '',
-      isDefault: u.is_default || false,
       createdAt: u.created_at,
     };
     return r;
@@ -260,12 +298,8 @@ const DB = {
   // ================================================================
   async getAllUsers() {
     if (SB.ok()) {
-      const r = await SB.sel('users', 'order=created_at.asc');
-      return r.map((u) => {
-        const n = this.nu(u);
-        delete n.password;
-        return n;
-      });
+      const r = await SB.sel('profiles', 'order=created_at.asc');
+      return r.map((u) => this.nu(u));
     }
     return (await this._all('users')).map((u) => {
       const { password: _, ...s } = u;
@@ -277,7 +311,7 @@ const DB = {
       .trim()
       .toLowerCase();
     if (SB.ok()) {
-      const r = await SB.sel('users', `email=eq.${encodeURIComponent(email)}&limit=1`);
+      const r = await SB.sel('profiles', `email=eq.${encodeURIComponent(email)}&limit=1`);
       return r.length ? this.nu(r[0]) : null;
     }
     return new Promise((res, rej) => {
@@ -288,6 +322,18 @@ const DB = {
     });
   },
   async authenticate(email, password) {
+    if (SB.ok()) {
+      try {
+        const s = await SB._fetch('/auth/v1/token?grant_type=password', 'POST', { email, password });
+        SB.guardarSessao(s);
+      } catch (e) {
+        if (e.codigo === 'invalid_credentials' || e.codigo === 'validation_failed') return null;
+        if (e.codigo === 'email_not_confirmed')
+          throw erroLoja('Confirme seu e-mail pelo link que enviamos antes de entrar.');
+        throw e;
+      }
+      return this.eu();
+    }
     const u = await this.findUserByEmail(email);
     if (!u) return null;
     const v = await Senha.verificar(password, u.password);
@@ -297,6 +343,35 @@ const DB = {
     const { password: _, ...safe } = u;
     return safe;
   },
+  // Modo nuvem: cria a conta. Toda conta nasce como cliente (regra do banco).
+  // Devolve { user } já logado, ou { confirmar: true } se falta clicar no link do e-mail.
+  async _signup(d) {
+    const volta = encodeURIComponent(location.origin + location.pathname);
+    try {
+      return await SB._fetch(`/auth/v1/signup?redirect_to=${volta}`, 'POST', {
+        email: d.email,
+        password: d.password,
+        data: { name: d.name },
+      });
+    } catch (e) {
+      const msgs = {
+        user_already_exists: 'E-mail já cadastrado.',
+        email_exists: 'E-mail já cadastrado.',
+        weak_password: 'Senha muito fraca. Escolha outra.',
+        email_address_invalid: 'E-mail inválido.',
+        validation_failed: 'E-mail inválido.',
+        email_address_not_authorized: 'O envio de e-mails da loja ainda não foi configurado.',
+        over_email_send_rate_limit: 'Muitos cadastros em pouco tempo. Tente de novo mais tarde.',
+      };
+      throw msgs[e.codigo] ? erroLoja(msgs[e.codigo]) : e;
+    }
+  },
+  async cadastrar(d) {
+    const s = await this._signup(d);
+    if (!s.access_token) return { confirmar: true };
+    SB.guardarSessao(s);
+    return { user: await this.eu() };
+  },
   async createUser(d) {
     d = {
       ...d,
@@ -304,30 +379,30 @@ const DB = {
         .trim()
         .toLowerCase(),
     };
-    const hash = await Senha.hash(d.password);
+    // Modo nuvem: só o Diretor chega aqui (painel). A sessão dele não muda.
     if (SB.ok()) {
-      const r = await SB.ins('users', {
-        name: d.name,
-        email: d.email,
-        password: hash,
-        role: d.role || 'cliente',
-      });
-      return r?.id;
+      const s = await this._signup(d);
+      const r = await SB.sel('profiles', `auth_id=eq.${(s.user || s).id}`);
+      if (!r.length) throw erroLoja('E-mail já cadastrado.');
+      if (d.role && d.role !== 'cliente')
+        await SB.rpc('definir_papel', { p_usuario: r[0].id, p_papel: d.role });
+      return r[0].id;
     }
+    const hash = await Senha.hash(d.password);
     return this._add('users', { ...d, password: hash, createdAt: new Date().toISOString() });
   },
   async updateUser(id, d) {
     if (SB.ok()) {
+      // A senha só pode ser trocada pela própria pessoa logada
+      if (d.password)
+        await SB._fetch('/auth/v1/user', 'PUT', { password: d.password }, await SB.token());
       const p = {};
       if (d.name !== undefined) p.name = d.name;
-      if (d.email !== undefined) p.email = d.email;
       if (d.phone !== undefined) p.phone = d.phone;
-      if (d.role !== undefined) p.role = d.role;
-      if (d.password !== undefined) p.password = await Senha.hash(d.password);
-      if (d.avatarEmoji !== undefined) p.avatar_emoji = d.avatarEmoji;
       if (d.avatarColor !== undefined) p.avatar_color = d.avatarColor;
-      if (d.isDefault !== undefined) p.is_default = d.isDefault;
-      return SB.upd('users', id, p);
+      if (Object.keys(p).length) await SB.upd('profiles', id, p);
+      if (d.role !== undefined) await SB.rpc('definir_papel', { p_usuario: id, p_papel: d.role });
+      return true;
     }
     const ex = await this._get('users', id);
     if (!ex) return false;
@@ -337,12 +412,12 @@ const DB = {
     return true;
   },
   async deleteUser(id) {
-    if (SB.ok()) return SB.del('users', id);
+    if (SB.ok()) return SB.rpc('remover_usuario', { p_usuario: id });
     return this._del('users', id);
   },
   async get(table, id) {
     if (SB.ok()) {
-      const map = { users: this.nu, products: this.np, orders: this.no, messages: this.nm };
+      const map = { products: this.np, orders: this.no, messages: this.nm };
       const rows = await SB.sel(table, `id=eq.${id}&limit=1`);
       return rows.length ? (map[table] ? map[table].call(this, rows[0]) : rows[0]) : null;
     }
@@ -417,28 +492,36 @@ const DB = {
   // ================================================================
   //  ORDERS
   // ================================================================
+  // Itens do carrinho no formato que o banco espera: ele mesmo busca nome, preço e estoque
+  _itens(cart) {
+    return cart.map((i) => ({ id: i.product.id, qty: i.qty, size: i.size || '' }));
+  },
+  // Modo nuvem: totais calculados pelo banco
+  async cotarPedido(cart, { cupom, tipo, cep }) {
+    return SB.rpc('cotar_pedido', {
+      p_itens: this._itens(cart),
+      p_cupom: cupom || '',
+      p_entrega: tipo,
+      p_cep: cep || '',
+    });
+  },
+  // Modo nuvem: confere tudo, baixa o estoque e grava o pedido de uma vez. O total vai só para
+  // o banco recusar se for diferente do que a pessoa viu na tela.
+  async criarPedido(cart, { cupom, tipo, endereco, total }) {
+    return SB.rpc('criar_pedido', {
+      p_itens: this._itens(cart),
+      p_cupom: cupom || '',
+      p_entrega: tipo,
+      p_endereco: tipo === 'entrega' ? endereco : {},
+      p_total: total,
+    });
+  },
+  async buscarCupom(codigo) {
+    if (SB.ok()) return SB.rpc('validar_cupom', { p_codigo: codigo });
+    return CUPONS[codigo] ? { code: codigo, ...CUPONS[codigo] } : null;
+  },
+  // Só no modo local (na nuvem é criarPedido)
   async createOrder(d) {
-    if (SB.ok()) {
-      const p = {
-        user_id: d.userId,
-        user_name: d.userName,
-        items: JSON.stringify(d.items || []),
-        subtotal: d.subtotal,
-        desconto: d.desconto || 0,
-        cupom: d.cupom || '',
-        frete: d.frete || 0,
-        total: d.total,
-        is_wholesale: d.isWholesale,
-        total_items: d.totalItems,
-        pagamento: d.pagamento,
-        entrega: d.entrega,
-        endereco: JSON.stringify(d.endereco || {}),
-        payment_confirmed: !!d.paymentConfirmed,
-        status: d.paymentConfirmed ? 'Confirmado' : 'Aguardando pagamento',
-      };
-      const r = await SB.ins('orders', p);
-      return r?.id;
-    }
     return this._add('orders', {
       ...d,
       date: new Date().toISOString(),
@@ -448,7 +531,8 @@ const DB = {
     });
   },
   async updateOrderStatus(id, status) {
-    if (SB.ok()) return SB.upd('orders', id, { status });
+    // Na nuvem, o banco também devolve ou baixa o estoque e avisa no chat
+    if (SB.ok()) return SB.rpc('mudar_status', { p_pedido: id, p_status: status });
     const o = await this._get('orders', id);
     if (o) {
       o.status = status;
@@ -456,7 +540,7 @@ const DB = {
     }
   },
   async confirmPayment(id) {
-    if (SB.ok()) return SB.upd('orders', id, { payment_confirmed: true, status: 'Confirmado' });
+    if (SB.ok()) return SB.rpc('confirmar_pagamento', { p_pedido: id });
     const o = await this._get('orders', id);
     if (o) {
       o.paymentConfirmed = true;
@@ -464,20 +548,8 @@ const DB = {
       await this._put('orders', o);
     }
   },
-  // qty > 0 baixa o estoque (venda); qty < 0 devolve (cancelamento). size: tamanho, se houver.
+  // Só no modo local. qty > 0 baixa o estoque (venda); qty < 0 devolve (cancelamento). size: tamanho, se houver.
   async updateProductStock(id, qty, size = '') {
-    if (SB.ok()) {
-      const rows = await SB.sel('products', `id=eq.${id}&limit=1`);
-      if (!rows.length) return;
-      const p = this.np(rows[0]);
-      const b = Calc.baixaEstoque(p, size, qty);
-      await SB.upd('products', id, {
-        stock: b.stock,
-        size_stock: b.sizeStock,
-        sales_count: Math.max(0, (p.salesCount || 0) + qty),
-      });
-      return;
-    }
     const p = await this._get('products', id);
     if (p) {
       const b = Calc.baixaEstoque(p, size, qty);
@@ -508,16 +580,9 @@ const DB = {
   // ================================================================
   async addMessage(d) {
     if (SB.ok()) {
-      const r = await SB.ins('messages', {
-        order_id: d.orderId,
-        type: d.type || 'user',
-        from_id: d.fromId,
-        from_name: d.from,
-        from_role: d.fromRole || 'cliente',
-        text: d.text,
-        read_by: JSON.stringify(d.readBy || []),
-      });
-      return r?.id;
+      // Mensagens do sistema são criadas pelo próprio banco
+      if (d.type === 'system') return null;
+      return SB.rpc('enviar_mensagem', { p_pedido: d.orderId, p_texto: d.text });
     }
     return this._add('messages', { ...d, date: new Date().toISOString(), readBy: d.readBy || [] });
   },
@@ -536,18 +601,11 @@ const DB = {
     }
     return (await this._all('messages')).sort((a, b) => new Date(b.date) - new Date(a.date));
   },
+  // Modo nuvem: marca a conversa inteira como lida
+  async marcarLidas(orderId) {
+    return SB.rpc('marcar_lidas', { p_pedido: orderId });
+  },
   async markReadByUser(msgId, userId) {
-    if (SB.ok()) {
-      const rows = await SB.sel('messages', `id=eq.${msgId}&limit=1`);
-      if (!rows.length) return;
-      const readBy =
-        typeof rows[0].read_by === 'string' ? JSON.parse(rows[0].read_by) : rows[0].read_by || [];
-      if (!readBy.includes(userId)) {
-        readBy.push(userId);
-        await SB.upd('messages', msgId, { read_by: JSON.stringify(readBy) });
-      }
-      return;
-    }
     const m = await this._get('messages', msgId);
     if (m) {
       if (!m.readBy) m.readBy = [];

@@ -1,34 +1,30 @@
-# Revisão de segurança — AiqTudo
+# Segurança — AiqTudo
 
-Estado em dezembro de 2026. O que já foi corrigido no código e o que só fecha de vez ao ligar o Supabase.
+Estado em dezembro de 2026, com o projeto Supabase novo.
 
-## Corrigido nesta etapa
-| Problema | Correção |
+## Como a loja está protegida
+| Risco | Proteção |
 |---|---|
-| Senhas salvas em `btoa` (base64, reversível) | PBKDF2-SHA256, 150 mil iterações, salt aleatório (`js/senha.js`). Contas antigas são convertidas no primeiro login. |
-| Contas padrão com senha conhecida (`diretor123`, `gerente123`) no banco na nuvem | Com o Supabase ligado nenhuma conta padrão é criada. O primeiro acesso cria o Diretor. As contas de demonstração existem só no modo local. |
-| Senha fraca (mín. 6) | Mínimo de 8, com letras e números, no cadastro, na troca de senha e no painel do Diretor. |
-| XSS (HTML injetado em nomes, busca, tamanhos, URLs) | `esc()` agora escapa `& < > " '` e os pontos de interpolação foram revisados. |
-| Loja ficar sem Diretor | Não é possível remover nem rebaixar o último Diretor. |
-| Importar backup ignorava o banco na nuvem | Bloqueado no modo nuvem. |
-| E-mail com maiúsculas/espaços duplicava contas | E-mail normalizado (minúsculas, sem espaços). |
+| Ler dados de outras pessoas | RLS em todas as tabelas. A cliente vê só o próprio perfil, pedidos e mensagens. |
+| Virar Diretor pelo site | Toda conta nasce como cliente. Só um Diretor muda o acesso de alguém. |
+| Alterar preço, cupom ou frete | O banco calcula o pedido (`criar_pedido`) e recusa um total diferente. |
+| Vender a mesma peça duas vezes | O estoque é travado e baixado junto com a criação do pedido. |
+| Marcar o próprio pedido como pago | Só a equipe confirma pagamento ou muda o status. |
+| Senhas | Ficam no Supabase Auth. O site nunca lê senha nem hash. |
+| Loja sem Diretor | O último Diretor não pode ser rebaixado nem removido. |
 
-## Riscos que continuam (exigem o Supabase)
-1. **A chave `anon` fica no navegador e o banco aceita tudo que ela pedir.** Qualquer pessoa pode ler a tabela `users` (inclusive os hashes) e gravar pedidos, produtos e papéis. Hoje o "controle de acesso" (cliente, funcionário, diretor) só existe na tela.
-2. **Preço, cupom, frete e estoque são calculados no navegador.** Um cliente mal-intencionado pode alterar o total do próprio pedido.
-3. **Cartão é simulado.** O formulário de cartão não cobra nada e não grava os dados. Antes de vender de verdade use um gateway (Mercado Pago, Pagar.me, Stripe).
-4. **Chave PIX de teste** em `js/config.js` (trocar pela oficial ao publicar).
-5. **Sessão** guardada em `sessionStorage` com o papel do usuário (confiável só para exibir telas).
+A chave `sb_publishable_...` em `js/config.js` é pública de propósito: quem protege os dados são
+as regras do banco. A chave **secreta** (`sb_secret_...` ou `service_role`) nunca vai para o código.
 
-## Plano para publicar (a fazer quando houver um projeto Supabase para testar)
-1. **Supabase Auth** no lugar da tabela `users` própria: login e cadastro por `/auth/v1`, e-mail confirmado, recuperação de senha.
-2. Tabela `profiles (id uuid = auth.uid(), name, role)`; o papel só é alterado por função do servidor.
-3. **RLS** em todas as tabelas, por exemplo:
-   - `products`: leitura pública; escrita só `funcionario`/`admin`.
-   - `orders`: cliente lê e cria os próprios; funcionário e diretor leem todos e mudam o status.
-   - `messages`: só os participantes do pedido.
-   - `users/profiles`: cada um lê o próprio; o diretor lê todos.
-4. **Função no servidor (RPC) para criar pedido**: recalcula total, frete, cupom e baixa estoque de forma atômica.
-5. Gateway de pagamento com confirmação por webhook (o PIX deixa de depender do clique em "Já paguei").
-6. Publicar em HTTPS (GitHub Pages, Netlify ou Vercel) com a chave `anon` no `config.js`. A `service_role` nunca vai para o navegador.
-7. Remover `cliente@aiqtudo.com` e as contas de demonstração do modo local antes da publicação.
+## Regras de preço
+Com o Supabase ligado, valem as tabelas `coupons` e `store_rules`. Ao mudar o frete grátis ou o
+mínimo de atacado, altere também `js/config.js`, que alimenta os textos da tela.
+
+## Falta antes de vender
+1. **Envio de e-mails:** configurar um SMTP próprio no Supabase, para as clientes confirmarem a conta.
+2. **Endereço do site:** definir a Site URL no Supabase (Authentication > URL Configuration).
+3. **Recuperação de senha:** ainda não há "Esqueci minha senha".
+4. **Chave PIX:** confirmar em `js/config.js` que é a chave oficial da loja.
+5. **Cartão:** desligado no modo nuvem, pois era simulado. Exige uma operadora de pagamento.
+6. **Cupons:** os códigos atuais aparecem no repositório público. Criar novos na tabela `coupons`.
+7. **Projeto Supabase antigo:** continua aberto. Apagar ao recuperar o acesso.

@@ -7,7 +7,8 @@ async function openChat(orderId) {
   const msgs = await DB.getMessagesByOrder(orderId);
   const u = G.user;
   // Marca como lida
-  for (const m of msgs) {
+  if (DB.isCloud()) await DB.marcarLidas(orderId);
+  else for (const m of msgs) {
     if (m.type !== 'system' && m.fromId !== u?.id && (!m.readBy || !m.readBy.includes(u?.id))) {
       await DB.markReadByUser(m.id, u?.id);
     }

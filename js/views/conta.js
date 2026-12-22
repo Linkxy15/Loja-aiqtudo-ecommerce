@@ -72,6 +72,7 @@ function orderCard(o, faded = false) {
       ${o.isWholesale ? '<span class="chip rose"><svg class=ic><use href=#i-tag></use></svg> Atacado</span>' : '<span class="chip green"><svg class=ic><use href=#i-bag></use></svg> Varejo</span>'}
       <span class="chip gray">${o.entrega === 'retirada' ? '<svg class=ic><use href=#i-store></use></svg> Retirada' : '<svg class=ic><use href=#i-truck></use></svg> Entrega'}</span>
       ${o.paymentConfirmed ? '<span class="chip green"><svg class=ic><use href=#i-check></use></svg> Pago</span>' : '<span class="chip warn"><svg class=ic><use href=#i-clock></use></svg> Pagamento</span>'}
+      ${!o.paymentConfirmed && o.pagamento === 'pix' && o.status === 'Aguardando pagamento' ? `<button class="btn btn-primary btn-xs" onclick="abrirPix(${Number(o.total)})">Pagar com PIX</button>` : ''}
       ${!DONE_STATUS.includes(o.status) ? `<button class="btn btn-secondary btn-xs" onclick="openChat(${o.id})"><svg class=ic><use href=#i-chat></use></svg> Chat</button>` : `<button class="btn btn-ghost btn-xs" onclick="openChat(${o.id})"><svg class=ic><use href=#i-chat></use></svg> Ver conversa</button>`}
     </div>
   </div></div>`;
@@ -109,7 +110,7 @@ function openEditProfile() {
   modal(`<div class="modal-header"><h3><svg class=ic><use href=#i-edit></use></svg> Editar Perfil</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
   <div class="modal-body">
     <div class="form-group"><label>Nome completo</label><input id="ep-n" value="${esc(G.user.name)}"/></div>
-    <div class="form-group"><label>E-mail</label><input id="ep-e" type="email" value="${esc(G.user.email)}"/></div>
+    <div class="form-group"><label>E-mail</label><input id="ep-e" type="email" value="${esc(G.user.email)}" ${DB.isCloud() ? 'disabled title="O e-mail é o seu login e não pode ser alterado aqui"' : ''}/></div>
     <div class="form-group"><label>Telefone</label><input id="ep-p" value="${esc(G.user.phone || '')}" placeholder="(00) 00000-0000"/></div>
     <p class="error-msg hidden" id="ep-err"></p>
     <button class="btn btn-primary btn-block mt-1" onclick="saveProfile()"><svg class=ic><use href=#i-save></use></svg> Salvar</button>

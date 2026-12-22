@@ -17,13 +17,11 @@ function openLoginModal(cb) {
     </div>`);
   authTab('login');
 }
-async function authTab(tab, btn) {
+function authTab(tab, btn) {
   $$('#auth-sw .ts-btn').forEach((b) => b.classList.remove('active'));
   (btn || $$('#auth-sw .ts-btn')[tab === 'login' ? 0 : 1])?.classList.add('active');
   const el = document.getElementById('auth-body');
   if (!el) return;
-  const primeiro = await DB.semAdmin();
-  if (primeiro && tab === 'login') tab = 'cadastro';
   if (tab === 'login') {
     el.innerHTML = `<div class="form-group"><label>E-mail</label><input id="a-em" type="email" placeholder="seu@email.com" autocomplete="email"/></div>
       <div class="form-group"><label>Senha</label><input id="a-pw" type="password" placeholder="Sua senha" autocomplete="current-password"/></div>
@@ -37,7 +35,7 @@ async function authTab(tab, btn) {
       50,
     );
   } else {
-    el.innerHTML = `${primeiro ? '<div class="info-box" style="margin-bottom:1rem"><svg class=ic><use href=#i-key></use></svg><span>Primeiro acesso: esta conta será a do <strong>Diretor</strong> da loja.</span></div>' : ''}<div class="form-group"><label>Nome completo</label><input id="r-nm" placeholder="Seu nome" autocomplete="name"/></div>
+    el.innerHTML = `<div class="form-group"><label>Nome completo</label><input id="r-nm" placeholder="Seu nome" autocomplete="name"/></div>
       <div class="form-group"><label>E-mail</label><input id="r-em" type="email" placeholder="seu@email.com"/></div>
       <div class="form-group"><label>Senha</label><input id="r-pw" type="password" placeholder="Mínimo 8, com letras e números" autocomplete="new-password"/></div>
       <p class="error-msg hidden" id="r-err"></p>
@@ -45,12 +43,20 @@ async function authTab(tab, btn) {
   }
 }
 async function doLogin() {
-  const u = await DB.authenticate(
-    document.getElementById('a-em')?.value.trim(),
-    document.getElementById('a-pw')?.value,
-  );
+  const err = document.getElementById('a-err');
+  let u = null,
+    msg = 'E-mail ou senha incorretos.';
+  try {
+    u = await DB.authenticate(
+      document.getElementById('a-em')?.value.trim(),
+      document.getElementById('a-pw')?.value,
+    );
+  } catch (e) {
+    msg = e.aiq ? e.message : 'Não foi possível entrar. Tente de novo.';
+  }
   if (!u) {
-    document.getElementById('a-err')?.classList.remove('hidden');
+    err.textContent = msg;
+    err.classList.remove('hidden');
     return;
   }
   authOk(u);
@@ -66,13 +72,24 @@ async function doRegister() {
     errEl.classList.remove('hidden');
     return;
   }
+  if (DB.isCloud()) {
+    try {
+      const r = await DB.cadastrar({ name, email, password: pass });
+      if (r.user) return authOk(r.user);
+      document.getElementById('auth-body').innerHTML =
+        `<div class="info-box"><svg class=ic><use href=#i-info></use></svg><span>Enviamos um link para <strong>${esc(email)}</strong>. Clique nele para confirmar a conta e depois entre com sua senha.</span></div>`;
+    } catch (e) {
+      errEl.textContent = e.aiq ? e.message : 'Não foi possível criar a conta. Tente de novo.';
+      errEl.classList.remove('hidden');
+    }
+    return;
+  }
   if (await DB.findUserByEmail(email)) {
     errEl.textContent = 'E-mail já cadastrado.';
     errEl.classList.remove('hidden');
     return;
   }
-  const role = (await DB.semAdmin()) ? 'admin' : 'cliente';
-  const id = await DB.createUser({ name, email, password: pass, role });
+  const id = await DB.createUser({ name, email, password: pass, role: 'cliente' });
   const u = await DB.get('users', id);
   const { password: _, ...safe } = u;
   authOk(safe);

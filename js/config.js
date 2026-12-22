@@ -12,12 +12,14 @@
 //  4. Copie "Project URL" e "anon public key"
 //  5. Cole abaixo e execute o arquivo SUPABASE_SETUP.sql no SQL Editor
 // ----------------------------------------------------------------
-const SUPABASE_URL = 'https://yvyocerdxovzbsgbpzee.supabase.co';
-const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl2eW9jZXJkeG92emJzZ2JwemVlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4OTc5OTUsImV4cCI6MjExMzQ3Mzk5NX0.hDBVbBhOta5DBZ3QGIJ8YTCKTWROxJIZp5JaMWNZuoU'; // chave anon (pública)
+const SUPABASE_URL = 'https://fgyfxmwhcctywlwdjtma.supabase.co';
+const SUPABASE_ANON = 'sb_publishable_FVmY59jn-J_QEpHbkJGXSg_fczy_LZp'; // chave pública: quem protege os dados são as regras do banco
 
 // ----------------------------------------------------------------
 //   INFORMAÇÕES DA LOJA
 // ----------------------------------------------------------------
+// ATENÇÃO: com o Supabase ligado, cupons, frete e mínimo de atacado que VALEM são os das tabelas
+// "coupons" e "store_rules" do banco. Os valores abaixo são usados no modo local e nos textos da tela.
 const STORE_CONFIG = {
   name: 'AiqTudo',
   slogan: 'Moda Feminina Atacado & Varejo',

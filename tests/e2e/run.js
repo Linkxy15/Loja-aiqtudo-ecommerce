@@ -89,39 +89,11 @@ const ok = (cond, msg) => {
       certo: !!certo && !('password' in certo),
       errado: errado === null,
       migrou: depois.password.startsWith('pbkdf2$'),
-      semAdmin: await DB.semAdmin(),
     };
   });
   ok(seg.hashSeed, 'contas de demonstração são salvas com hash PBKDF2');
   ok(seg.certo && seg.errado, 'login aceita a senha certa e recusa a errada (sem devolver o hash)');
   ok(seg.migrou, 'conta antiga em btoa é convertida para hash no primeiro login');
-  ok(seg.semAdmin === false, 'modo local não pede primeiro acesso');
-
-  // Primeiro acesso no modo nuvem: só quando o banco responde que não há Diretor
-  const pa = await page.evaluate(async () => {
-    const okOriginal = SB.ok,
-      fetchOriginal = window.fetch;
-    const com = async (resposta) => {
-      window.fetch = resposta;
-      return DB.semAdmin();
-    };
-    SB.ok = () => true;
-    try {
-      return {
-        vazio: await com(async () => new Response('[]')),
-        existe: await com(async () => new Response('[{"id":1}]')),
-        erro: await com(async () => new Response('{}', { status: 500 })),
-        semRede: await com(async () => {
-          throw new Error('sem rede');
-        }),
-      };
-    } finally {
-      SB.ok = okOriginal;
-      window.fetch = fetchOriginal;
-    }
-  });
-  ok(pa.vazio === true && pa.existe === false, 'primeiro acesso só aparece sem Diretor cadastrado');
-  ok(pa.erro === false && pa.semRede === false, 'falha do banco não oferece conta de Diretor');
 
   // Busca: o campo mantém o foco enquanto se digita
   await page.click('#loja-busca');
