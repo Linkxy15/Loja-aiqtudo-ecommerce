@@ -72,13 +72,13 @@ function renderAdminBody(orders, products, users) {
     el.innerHTML = `
     <!-- KPIs principais -->
     <div class="stats-grid">
-      <div class="stat-card"><div class="stat-stripe"></div><p class="stat-label">Receita Total</p><p class="stat-value">${fmt(rev)}</p><p class="stat-sub">${tot} pedido(s)</p></div>
-      <div class="stat-card"><div class="stat-stripe"></div><p class="stat-label">Ticket Médio</p><p class="stat-value">${tot > 0 ? fmt(rev / tot) : fmt(0)}</p><p class="stat-sub">por pedido</p></div>
-      <div class="stat-card"><div class="stat-stripe"></div><p class="stat-label">Atacado</p><p class="stat-value">${wsN}</p><p class="stat-sub">${tot > 0 ? Math.round((wsN / tot) * 100) : 0}% — ${fmt(revWs)}</p></div>
-      <div class="stat-card"><div class="stat-stripe"></div><p class="stat-label">Varejo</p><p class="stat-value">${tot - wsN}</p><p class="stat-sub">${tot > 0 ? Math.round(((tot - wsN) / tot) * 100) : 0}% — ${fmt(revRt)}</p></div>
+      <div class="stat-card"><span class="bolha"><svg class=ic><use href=#i-money></use></svg></span><p class="stat-label">Receita Total</p><p class="stat-value">${fmt(rev)}</p><p class="stat-sub">${tot} pedido(s)</p></div>
+      <div class="stat-card"><span class="bolha"><svg class=ic><use href=#i-coins></use></svg></span><p class="stat-label">Ticket Médio</p><p class="stat-value">${tot > 0 ? fmt(rev / tot) : fmt(0)}</p><p class="stat-sub">por pedido</p></div>
+      <div class="stat-card"><span class="bolha"><svg class=ic><use href=#i-tag></use></svg></span><p class="stat-label">Atacado</p><p class="stat-value">${wsN}</p><p class="stat-sub">${tot > 0 ? Math.round((wsN / tot) * 100) : 0}% — ${fmt(revWs)}</p></div>
+      <div class="stat-card"><span class="bolha"><svg class=ic><use href=#i-bag></use></svg></span><p class="stat-label">Varejo</p><p class="stat-value">${tot - wsN}</p><p class="stat-sub">${tot > 0 ? Math.round(((tot - wsN) / tot) * 100) : 0}% — ${fmt(revRt)}</p></div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
+    <div class="duas-colunas mb-2">
       <!-- Mais vendidos -->
       <div class="card"><div class="card-body">
         <p class="section-label"><svg class=ic><use href=#i-star></use></svg> Mais Vendidos</p>
@@ -101,7 +101,7 @@ function renderAdminBody(orders, products, users) {
     </div>
 
     <!-- Status dos pedidos -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
+    <div class="duas-colunas mb-2">
       <div class="card"><div class="card-body">
         <p class="section-label"><svg class=ic><use href=#i-chart></use></svg> Pedidos por Status</p>
         <div class="bar-chart">
@@ -173,13 +173,13 @@ function renderAdminBody(orders, products, users) {
       </table></div>
     </div></div>`;
   } else if (G.adminTab === 'usuarios') {
-    el.innerHTML = `<div style="display:grid;grid-template-columns:1fr 290px;gap:1.25rem;align-items:start">
+    el.innerHTML = `<div class="com-lateral">
     <div class="card"><div class="card-body">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
         <p class="section-label">Usuários do Sistema</p>
         <button class="btn btn-primary btn-sm" onclick="openAddUser()">+ Novo usuário</button>
       </div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Acesso</th><th>Ações</th></tr></thead><tbody>${users.map((u) => `<tr><td>${esc(u.name)}${u.isDefault ? ` <span style="font-size:.7rem;color:var(--muted)">(padrão)</span>` : ''}</td><td style="font-size:.84rem">${esc(u.email)}</td><td><span class="role-badge ${u.role === 'admin' ? 'rose' : u.role === 'funcionario' ? 'warn' : 'green'}">${u.role === 'admin' ? '<svg class=ic><use href=#i-star></use></svg> Diretor' : u.role === 'funcionario' ? '<svg class=ic><use href=#i-box></use></svg> Funcionário' : '<svg class=ic><use href=#i-bag></use></svg> Cliente'}</span></td><td class="actions-cell"><button class="btn btn-secondary btn-xs" onclick="openEditUser(${u.id})"><svg class=ic><use href=#i-edit></use></svg></button>${u.id !== G.user?.id ? `<button class="btn btn-danger btn-xs" onclick="deleteUser(${u.id})"><svg class=ic><use href=#i-trash></use></svg></button>` : '<span class="text-muted" style="font-size:.75rem">Você</span>'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Acesso</th><th>Ações</th></tr></thead><tbody>${users.map((u) => `<tr><td>${esc(u.name)}${u.isDefault ? ` <span style="font-size:.7rem;color:var(--muted)">(padrão)</span>` : ''}</td><td style="font-size:.84rem">${esc(u.email)}</td><td><span class="role-badge ${u.role === 'admin' ? 'rose' : u.role === 'funcionario' ? 'warn' : 'green'}">${u.role === 'admin' ? '<svg class=ic><use href=#i-crown></use></svg> Diretor' : u.role === 'funcionario' ? '<svg class=ic><use href=#i-badge></use></svg> Funcionário' : '<svg class=ic><use href=#i-bag></use></svg> Cliente'}</span></td><td class="actions-cell"><button class="btn btn-secondary btn-xs" onclick="openEditUser(${u.id})"><svg class=ic><use href=#i-edit></use></svg></button>${u.id !== G.user?.id ? `<button class="btn btn-danger btn-xs" onclick="deleteUser(${u.id})"><svg class=ic><use href=#i-trash></use></svg></button>` : '<span class="text-muted" style="font-size:.75rem">Você</span>'}</td></tr>`).join('')}</tbody></table></div>
     </div></div>
     <div style="display:flex;flex-direction:column;gap:1rem">
       <div class="sync-panel">

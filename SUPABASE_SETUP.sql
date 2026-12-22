@@ -249,8 +249,12 @@ begin
        or coalesce(trim(p_endereco->>'numero'),'') = '' then
       raise exception 'Informe o CEP e o número do endereço.';
     end if;
+    if regexp_replace(coalesce(p_endereco->>'telefone',''), '\D', '', 'g') !~ '^[1-9]{2}(9[0-9]{8}|[2-5][0-9]{7})$' then
+      raise exception 'Informe um telefone com DDD para a entrega.';
+    end if;
     select jsonb_object_agg(k, left(coalesce(p_endereco->>k,''), 150)) into v_end
     from unnest(array['cep','numero','rua','bairro','cidade','estado','complemento']) k;
+    v_end := v_end || jsonb_build_object('telefone', regexp_replace(p_endereco->>'telefone', '\D', '', 'g'));
   end if;
 
   v := private.calcular(p_itens, p_cupom, p_entrega, p_endereco->>'cep');

@@ -38,8 +38,8 @@ function renderFooter() {
       <p class="footer-col-title" style="margin-top:.75rem">Segurança</p>
       <div class="footer-badges">
         <span class="foot-badge"><svg class=ic><use href=#i-lock></use></svg> SSL</span>
-        <span class="foot-badge"><svg class=ic><use href=#i-check></use></svg> Seguro</span>
-        <span class="foot-badge"><svg class=ic><use href=#i-truck></use></svg> Rápido</span>
+        <span class="foot-badge"><svg class=ic><use href=#i-shield></use></svg> Seguro</span>
+        <span class="foot-badge"><svg class=ic><use href=#i-bolt></use></svg> Rápido</span>
       </div>
     </div>
   </div>

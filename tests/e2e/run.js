@@ -270,6 +270,25 @@ const ok = (cond, msg) => {
   ok(t2.venda.P === 0 && t2.venda.G === 4, 'venda baixa só o tamanho comprado');
   ok(t2.cancel.P === 2 && t2.tot === 6, 'cancelar devolve ao tamanho certo');
 
+  // Telefone: obrigatório na entrega, formatado ao digitar
+  await page.evaluate(async () => {
+    G.cart = [{ product: G.products.find((p) => p.name === 'Vestido Azul'), qty: 1, size: 'M' }];
+    G.delivery = { tipo: 'entrega', pagamento: 'pix', endereco: { cep: '69090-355', numero: '42' } };
+    G.cartStep = 2;
+    await navigate('carrinho');
+  });
+  await page.fill('#a-tel', '');
+  await page.evaluate(() => goStep(3));
+  ok((await page.locator('#a-tel').count()) === 1, 'sem telefone não passa para o pagamento');
+  await page.click('#a-tel');
+  await page.keyboard.type('92988887777');
+  ok((await page.inputValue('#a-tel')) === '(92) 98888-7777', 'telefone é formatado ao digitar');
+  await page.evaluate(() => goStep(3));
+  ok(
+    await page.evaluate(() => G.cartStep === 3 && G.delivery.endereco.telefone === '92988887777'),
+    'com telefone segue para o pagamento e guarda só os números',
+  );
+
   // Detalhes do pedido: a equipe vê o endereço completo, sem HTML injetado
   await page.evaluate(async () => {
     G.cart = [{ product: G.products.find((p) => p.name === 'Vestido Azul'), qty: 1, size: 'M' }];
@@ -284,6 +303,7 @@ const ok = (cond, msg) => {
         cidade: 'Manaus',
         estado: 'AM',
         complemento: 'Apto 7',
+        telefone: '92988887777',
       },
     };
     await finalizarPedido(false);
@@ -296,12 +316,16 @@ const ok = (cond, msg) => {
     temEndereco(await page.locator('.order-header ~ .pedido-entrega').first().innerText()),
     'cartão do pedido mostra o endereço completo para a equipe',
   );
+  const zap = await page.locator('.pedido-entrega .btn-zap').first().getAttribute('href');
+  ok(zap.startsWith('https://wa.me/5592988887777?text='), 'equipe tem o botão de WhatsApp da cliente');
   await page.locator('button:has-text("Ver detalhes")').first().click();
   await page.waitForSelector('.modal .sum-total');
   const det = await page.locator('.modal').innerText();
   ok(temEndereco(det) && /1 × R\$\s100,00/.test(det), 'detalhes mostram endereço, itens e valores');
   if (process.env.FOTO) await page.screenshot({ path: process.env.FOTO });
   await page.click('.modal .btn-icon');
+  await page.waitForTimeout(300);
+  ok((await page.locator('.modal').count()) === 0, 'a janela some por completo depois da animação');
 
   // Carrinho esvaziado mostra a tela de carrinho vazio
   await page.evaluate(async () => {

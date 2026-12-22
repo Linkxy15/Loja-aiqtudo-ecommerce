@@ -35,7 +35,7 @@ async function renderContato() {
   const waComTexto = !!(STORE_CONFIG.whatsapp || '').replace(/\D/g, '');
   document.getElementById('app').innerHTML = `<div class="view">
     <div class="panel-header"><div><h2 class="serif">Contato</h2><p class="text-muted">Estamos prontas para atender você</p></div></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:start">
+    <div class="duas-colunas">
       <div class="card"><div class="card-body">
         <p class="section-label">Fale conosco</p>
         ${STORE_CONFIG.phone ? `<p class="contact-line"><svg class=ic><use href=#i-phone></use></svg> ${esc(STORE_CONFIG.phone)}</p>` : ''}

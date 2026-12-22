@@ -103,26 +103,26 @@ function updateNav() {
     n = G.cart.reduce((s, i) => s + i.qty, 0);
 
   // Links de navegação principais (lado esquerdo do grupo)
-  let h = `<a class="nav-link${v === 'loja' ? ' active' : ''}" onclick="navigate('loja')">Loja</a>`;
+  let h = `<a class="nav-link${v === 'loja' ? ' active' : ''}" onclick="navigate('loja')"><svg class="ic so-celular"><use href=#i-home></use></svg>Loja</a>`;
 
   if (!u) {
     // Visitante: Loja | Carrinho | Entrar
-    h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')"><svg class=ic><use href=#i-cart></use></svg><span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
-    h += `<a class="nav-link nav-link-cta" onclick="openLoginModal()">Entrar</a>`;
+    h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')" aria-label="Carrinho"><svg class=ic><use href=#i-cart></use></svg><span class="so-celular">Carrinho</span><span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
+    h += `<a class="nav-link nav-link-cta" onclick="openLoginModal()"><svg class="ic so-celular"><use href=#i-user></use></svg>Entrar</a>`;
   } else {
     // Usuário logado
     if (u.role === 'funcionario') {
       // Funcionário: Loja | Produtos | Avatar | Sair  (sem carrinho)
-      h += `<a class="nav-link${v === 'funcionario' ? ' active' : ''}" onclick="navigate('funcionario')">Produtos</a>`;
+      h += `<a class="nav-link${v === 'funcionario' ? ' active' : ''}" onclick="navigate('funcionario')"><svg class="ic so-celular"><use href=#i-box></use></svg>Produtos</a>`;
     }
     if (u.role === 'admin') {
       // Admin: Loja | Painel | Produtos | Carrinho | Avatar | Sair
-      h += `<a class="nav-link${v === 'admin' ? ' active' : ''}" onclick="navigate('admin')">Painel</a>`;
-      h += `<a class="nav-link${v === 'funcionario' ? ' active' : ''}" onclick="navigate('funcionario')">Produtos</a>`;
+      h += `<a class="nav-link${v === 'admin' ? ' active' : ''}" onclick="navigate('admin')"><svg class="ic so-celular"><use href=#i-chart></use></svg>Painel</a>`;
+      h += `<a class="nav-link${v === 'funcionario' ? ' active' : ''}" onclick="navigate('funcionario')"><svg class="ic so-celular"><use href=#i-box></use></svg>Produtos</a>`;
     }
     // Carrinho visível para cliente e admin (não para funcionário)
     if (u.role !== 'funcionario') {
-      h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')"><svg class=ic><use href=#i-cart></use></svg><span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
+      h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')" aria-label="Carrinho"><svg class=ic><use href=#i-cart></use></svg><span class="so-celular">Carrinho</span><span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
     }
     // Avatar + nome + Sair (sempre ao final, na ordem certa)
     const av = esc(u.name[0].toUpperCase());
@@ -131,7 +131,7 @@ function updateNav() {
       <span class="nav-av" style="background:${ac};color:#fff">${av}</span>
       <span class="nav-name">${esc(u.name.split(' ')[0])}</span>
     </a>`;
-    h += `<button class="nav-link nav-link-sair" onclick="doLogout()">Sair</button>`;
+    h += `<button class="nav-link nav-link-sair" onclick="doLogout()"><svg class="ic so-celular"><use href=#i-out></use></svg>Sair</button>`;
   }
 
   nl.innerHTML = h;

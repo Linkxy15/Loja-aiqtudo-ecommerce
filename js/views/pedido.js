@@ -13,10 +13,25 @@ function linhasEndereco(e = {}) {
   ].filter(Boolean);
 }
 
+// Telefone da entrega. Para a equipe vira atalho de WhatsApp (celular) e de ligação.
+function telefoneHTML(o) {
+  const tel = Calc.telefone(o.endereco?.telefone);
+  if (!tel) return '';
+  const numero = `<span class="pedido-tel"><svg class=ic><use href=#i-phone></use></svg>${Calc.mascaraTelefone(tel)}</span>`;
+  if (!G.user || G.user.role === 'cliente') return numero;
+  const nome = String(o.userName || '').split(' ')[0];
+  const msg = `Olá, ${nome}! Aqui é da ${STORE_CONFIG.name}, sobre a entrega do seu pedido #${o.id}.`;
+  const zap =
+    tel.length === 11
+      ? `<a class="btn btn-zap btn-xs" href="https://wa.me/55${tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><svg class=ic><use href=#i-whatsapp></use></svg> WhatsApp</a>`
+      : '';
+  return `${numero}<span class="pedido-contato">${zap}<a class="btn btn-secondary btn-xs" href="tel:+55${tel}">Ligar</a></span>`;
+}
+
 function entregaHTML(o) {
   if (o.entrega === 'retirada')
     return `<div class="info-box pedido-entrega"><svg class=ic><use href=#i-store></use></svg><span><strong>Retirada na loja</strong></span></div>`;
-  return `<div class="info-box pedido-entrega"><svg class=ic><use href=#i-truck></use></svg><span><strong>Entregar em:</strong><br/>${linhasEndereco(o.endereco).map(esc).join('<br/>')}</span></div>`;
+  return `<div class="info-box pedido-entrega"><svg class=ic><use href=#i-truck></use></svg><span><strong>Entregar em:</strong><br/>${linhasEndereco(o.endereco).map(esc).join('<br/>')}${telefoneHTML(o)}</span></div>`;
 }
 
 async function verPedido(id) {
@@ -38,7 +53,7 @@ async function verPedido(id) {
 
       <p class="section-label">Entrega</p>
       ${entregaHTML(o)}
-      ${o.entrega === 'retirada' ? '' : `<button class="btn btn-secondary btn-xs" id="copiar-end">Copiar endereço</button>`}
+      ${o.entrega === 'retirada' ? '' : `<button class="btn btn-secondary btn-xs" id="copiar-end"><svg class=ic><use href=#i-copy></use></svg> Copiar endereço</button>`}
 
       <p class="section-label" style="margin-top:1.25rem">Itens (${o.totalItems || 0} peças · ${o.isWholesale ? 'atacado' : 'varejo'})</p>
       ${(o.items || [])
@@ -61,7 +76,9 @@ async function verPedido(id) {
   );
   document.getElementById('copiar-end')?.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText([o.userName, ...linhasEndereco(o.endereco)].join('\n'));
+      const tel = Calc.telefone(o.endereco?.telefone);
+      const linhas = [o.userName, ...linhasEndereco(o.endereco), tel && Calc.mascaraTelefone(tel)];
+      await navigator.clipboard.writeText(linhas.filter(Boolean).join('\n'));
       toast('Endereço copiado!', 'success');
     } catch (e) {
       toast('Não foi possível copiar. Selecione o texto do endereço.', 'warn');

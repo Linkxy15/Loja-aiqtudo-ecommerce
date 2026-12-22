@@ -117,7 +117,7 @@ async function cartStep1() {
           const price = isW ? item.product.priceWholesale : item.product.priceRetail;
           const eco = isW ? (item.product.priceRetail - item.product.priceWholesale) * item.qty : 0;
           const img = item.product.imageData || item.product.imageUrl;
-          return `<div class="cart-row"><div class="cart-thumb">${img ? `<img src="${img}"/>` : ''}</div><div class="cart-info"><p class="cart-name">${esc(item.product.name)}</p><p class="cart-sub">${esc(item.product.category || '')}${item.size ? ` · Tamanho ${esc(item.size)}` : ''}</p><div class="cart-price-row"><span class="cart-price">${fmt(price)}<small>/un.</small></span>${isW ? `<span class="eco-badge">Eco. ${fmt(eco)}</span>` : ''}</div><div class="qty-row"><button class="qty-btn" onclick="cAdj('${esc(Calc.chave(item))}',-1)">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn" onclick="cAdj('${esc(Calc.chave(item))}',1)">+</button></div></div><div class="cart-subtotal"><p>${fmt(price * item.qty)}</p><button class="rm-btn" onclick="cRm('${esc(Calc.chave(item))}')"><svg class=ic><use href=#i-trash></use></svg></button></div></div>`;
+          return `<div class="cart-row"><div class="cart-thumb">${img ? `<img src="${esc(img)}" alt=""/>` : '<svg class=ic><use href=#i-shirt></use></svg>'}</div><div class="cart-info"><p class="cart-name">${esc(item.product.name)}</p><p class="cart-sub">${esc(item.product.category || '')}${item.size ? ` · Tamanho ${esc(item.size)}` : ''}</p><div class="cart-price-row"><span class="cart-price">${fmt(price)}<small>/un.</small></span>${isW ? `<span class="eco-badge">Eco. ${fmt(eco)}</span>` : ''}</div><div class="qty-row"><button class="qty-btn" onclick="cAdj('${esc(Calc.chave(item))}',-1)">−</button><span class="qty-val">${item.qty}</span><button class="qty-btn" onclick="cAdj('${esc(Calc.chave(item))}',1)">+</button></div></div><div class="cart-subtotal"><p>${fmt(price * item.qty)}</p><button class="rm-btn" onclick="cRm('${esc(Calc.chave(item))}')"><svg class=ic><use href=#i-trash></use></svg></button></div></div>`;
         })
         .join('')}
     </div>
@@ -153,20 +153,21 @@ async function cartStep2() {
     <div id="addr-panel" style="${G.delivery.tipo === 'retirada' ? 'display:none' : ''}">
       <p class="section-label" style="margin-top:1.25rem"><svg class=ic><use href=#i-pin></use></svg> Endereço de entrega</p>
       <div class="form-row">
-        <div class="form-group"><label>CEP *</label><input id="a-cep" value="${e.cep || ''}" placeholder="00000-000" maxlength="9" oninput="this.value=this.value.replace(/\\D/g,'').replace(/^(\\d{5})(\\d)/,'$1-$2').slice(0,9);onCepChange(this.value)"/></div>
-        <div class="form-group"><label>Número *</label><input id="a-num" value="${e.numero || ''}" placeholder="123"/></div>
+        <div class="form-group"><label>CEP *</label><input id="a-cep" value="${esc(e.cep)}" placeholder="00000-000" maxlength="9" oninput="this.value=this.value.replace(/\\D/g,'').replace(/^(\\d{5})(\\d)/,'$1-$2').slice(0,9);onCepChange(this.value)"/></div>
+        <div class="form-group"><label>Número *</label><input id="a-num" value="${esc(e.numero)}" placeholder="123"/></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Rua</label><input id="a-rua" value="${e.rua || ''}" placeholder="Rua, Av…"/></div>
-        <div class="form-group"><label>Bairro</label><input id="a-bai" value="${e.bairro || ''}" placeholder="Bairro"/></div>
+        <div class="form-group"><label>Rua</label><input id="a-rua" value="${esc(e.rua)}" placeholder="Rua, Av…"/></div>
+        <div class="form-group"><label>Bairro</label><input id="a-bai" value="${esc(e.bairro)}" placeholder="Bairro"/></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Cidade</label><input id="a-cid" value="${e.cidade || ''}" placeholder="Cidade"/></div>
+        <div class="form-group"><label>Cidade</label><input id="a-cid" value="${esc(e.cidade)}" placeholder="Cidade"/></div>
         <div class="form-group"><label>Estado</label><select id="a-uf">${['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'].map((s) => `<option ${e.estado === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
       </div>
-      <div class="form-group"><label>Complemento</label><input id="a-comp" value="${e.complemento || ''}" placeholder="Apto, bloco…"/></div>
+      <div class="form-group"><label>Complemento</label><input id="a-comp" value="${esc(e.complemento)}" placeholder="Apto, bloco, ponto de referência…"/></div>
+      <div class="form-group"><label for="a-tel">Telefone / WhatsApp *</label><input id="a-tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(Calc.mascaraTelefone(e.telefone || G.user?.phone))}" placeholder="(92) 90000-0000" oninput="this.value=Calc.mascaraTelefone(this.value)"/><p class="campo-dica">A loja usa só para falar com você sobre esta entrega.</p></div>
       <div id="frete-preview" style="margin-top:.5rem;font-size:.85rem;color:var(--muted)">
-        ${e.cep ? `<svg class=ic><use href=#i-truck></use></svg> Frete estimado: <strong>${fmt(frete)}</strong>` : ''} 
+        ${e.cep ? `<svg class=ic><use href=#i-truck></use></svg> Frete estimado: <strong>${frete === 0 ? 'Grátis' : fmt(frete)}</strong>` : ''} 
       </div>
     </div>
     <div id="pickup-panel" style="${G.delivery.tipo === 'entrega' ? 'display:none' : ''}">
@@ -215,6 +216,12 @@ function saveAddr() {
       toast('Informe o CEP e o número.', 'warn');
       return false;
     }
+    const telefone = Calc.telefone(document.getElementById('a-tel')?.value);
+    if (!telefone) {
+      toast('Informe um telefone com DDD, como (92) 98888-7777.', 'warn');
+      document.getElementById('a-tel')?.focus();
+      return false;
+    }
     G.delivery.endereco = {
       cep,
       numero: num,
@@ -223,6 +230,7 @@ function saveAddr() {
       cidade: document.getElementById('a-cid')?.value.trim() || '',
       estado: document.getElementById('a-uf')?.value || '',
       complemento: document.getElementById('a-comp')?.value.trim() || '',
+      telefone,
     };
   }
   return true;
@@ -239,7 +247,7 @@ async function cartStep3() {
       <div class="pay-tabs" id="pay-tabs">
         ${DB.isCloud() ? '' : `<button class="pay-tab${pago === 'debito' ? ' active' : ''}" onclick="selPay('debito',this)"><svg class=ic><use href=#i-card></use></svg> Débito <span class="pay-fee">+${(STORE_CONFIG.pagamento.debitoTaxa * 100).toFixed(0)}%</span></button>
         <button class="pay-tab${pago === 'credito' ? ' active' : ''}" onclick="selPay('credito',this)"><svg class=ic><use href=#i-card></use></svg> Crédito <span class="pay-fee">+${(STORE_CONFIG.pagamento.creditoTaxa * 100).toFixed(0)}%</span></button>`}
-        <button class="pay-tab${pago === 'pix' ? ' active' : ''}" onclick="selPay('pix',this)"><svg class=ic><use href=#i-phone></use></svg> PIX <span class="pay-fee" style="color:var(--success)">sem taxa</span></button>
+        <button class="pay-tab${pago === 'pix' ? ' active' : ''}" onclick="selPay('pix',this)"><svg class=ic><use href=#i-pix></use></svg> PIX <span class="pay-fee" style="color:var(--success)">sem taxa</span></button>
       </div>
       <div id="pay-body" class="panel-in" style="margin-top:1.25rem"></div>
     </div></div>
@@ -461,7 +469,7 @@ function cartStep4() {
   }
   document.getElementById('cart-panel').innerHTML =
     `<div style="text-align:center;padding:3rem 1rem;animation:fadeUp .3s ease">
-    <div style="font-size:4rem;margin-bottom:1rem"></div>
+    <svg class="sucesso" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><path d="M25 41l10.5 10.5L56 30"/></svg>
     <h2>Pedido ${o.paymentConfirmed ? 'Confirmado' : 'Recebido'}!</h2>
     <p class="text-muted mt-1">Pedido #${o.id} · ${fmtDate(o.date)}</p>
     ${!o.paymentConfirmed ? `<div class="info-box" style="max-width:460px;margin:1rem auto"><svg class=ic><use href=#i-clock></use></svg> Aguardando confirmação de pagamento. Nossa equipe irá verificar e atualizar seu pedido.</div>` : ''}
@@ -501,7 +509,7 @@ function sumCard(sub, isW, n, desc, frete, taxa, total, step) {
     <button class="btn btn-primary btn-block mt-3" style="padding:.85rem" onclick="goStep(${step + 1})">${step === 1 ? 'Continuar <svg class=ic><use href=#i-arrow-right></use></svg> Entrega' : step === 2 ? 'Continuar <svg class=ic><use href=#i-arrow-right></use></svg> Pagamento' : 'Finalizar'}</button>
     ${step > 1 ? `<button class="btn btn-secondary btn-block mt-1" onclick="goStep(${step - 1})"><svg class=ic><use href=#i-arrow-left></use></svg> Voltar</button>` : ''}
     <button class="btn btn-ghost btn-block mt-1" onclick="navigate('loja')" style="font-size:.82rem"><svg class=ic><use href=#i-arrow-left></use></svg> Continuar Comprando</button>
-    <div class="trust-row"><span><svg class=ic><use href=#i-lock></use></svg> Seguro</span><span><svg class=ic><use href=#i-truck></use></svg> Rápido</span><span><svg class=ic><use href=#i-arrow-left></use></svg> Troca</span></div>
+    <div class="trust-row"><span><svg class=ic><use href=#i-lock></use></svg> Seguro</span><span><svg class=ic><use href=#i-bolt></use></svg> Rápido</span><span><svg class=ic><use href=#i-refresh></use></svg> Troca</span></div>
   </div></div></div>`;
 }
 async function applyCupom() {

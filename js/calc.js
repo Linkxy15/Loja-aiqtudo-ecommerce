@@ -94,6 +94,24 @@ const Calc = {
     return { stock: Math.max(0, (parseInt(p.stock) || 0) - qty), sizeStock: p.sizeStock || {} };
   },
 
+  // Telefone com DDD, só os números. Devolve '' se não for um telefone brasileiro válido.
+  telefone(texto) {
+    let d = String(texto || '').replace(/\D/g, '');
+    if (d.length > 11 && d.startsWith('55')) d = d.slice(2); // +55
+    if (d.length > 10 && d.startsWith('0')) d = d.slice(1); // 0 antes do DDD
+    return /^[1-9]{2}(9\d{8}|[2-5]\d{7})$/.test(d) ? d : '';
+  },
+  // Formata enquanto a pessoa digita: (92) 98888-7777 ou (92) 3333-4444
+  mascaraTelefone(texto) {
+    let d = String(texto || '').replace(/\D/g, '');
+    if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+    if (d.startsWith('0')) d = d.slice(1);
+    d = d.slice(0, 11);
+    if (d.length <= 2) return d;
+    const meio = d.length > 10 ? 7 : 6;
+    return `(${d.slice(0, 2)}) ${d.slice(2, meio)}${d.length > meio ? '-' + d.slice(meio) : ''}`;
+  },
+
   // Chave de uma linha do carrinho: o mesmo produto em tamanhos diferentes são linhas diferentes
   chave(item) {
     return `${item.product.id}|${item.size || ''}`;

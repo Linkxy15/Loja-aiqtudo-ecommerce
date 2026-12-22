@@ -195,3 +195,16 @@ test('qtdNoCarrinho conta só o tamanho quando o estoque é por tamanho', () => 
   assert.strictEqual(Calc.qtdNoCarrinho(cart, p, 'P'), 2);
   assert.strictEqual(Calc.qtdNoCarrinho(cart, { id: 1 }, 'P'), 3);
 });
+test('telefone aceita celular e fixo com DDD e recusa o resto', () => {
+  for (const t of ['(92) 98888-7777', '92988887777', '+55 92 98888-7777', '092 98888-7777'])
+    assert.strictEqual(Calc.telefone(t), '92988887777', t);
+  assert.strictEqual(Calc.telefone('(92) 3333-4444'), '9233334444');
+  for (const t of ['', null, '98888-7777', '(92) 88888-7777', '(02) 98888-7777', '123', '9298888777766'])
+    assert.strictEqual(Calc.telefone(t), '', String(t));
+});
+test('mascaraTelefone formata enquanto a pessoa digita', () => {
+  assert.strictEqual(Calc.mascaraTelefone('9'), '9');
+  assert.strictEqual(Calc.mascaraTelefone('92988'), '(92) 988');
+  assert.strictEqual(Calc.mascaraTelefone('9233334444'), '(92) 3333-4444');
+  assert.strictEqual(Calc.mascaraTelefone('+55 92 98888-7777'), '(92) 98888-7777');
+});

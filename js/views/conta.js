@@ -18,8 +18,8 @@ async function renderPerfil() {
         </div>
         <h3 class="serif" style="margin-top:.75rem">${esc(u.name)}</h3>
         <p class="text-muted" style="font-size:.85rem">${esc(u.email)}</p>
-        ${u.phone ? `<p class="text-muted" style="font-size:.82rem"><svg class=ic><use href=#i-phone></use></svg> ${esc(u.phone)}</p>` : ''}
-        <span class="role-badge ${u.role === 'admin' ? 'rose' : u.role === 'funcionario' ? 'warn' : 'green'}">${u.role === 'admin' ? '<svg class=ic><use href=#i-star></use></svg> Diretor' : u.role === 'funcionario' ? '<svg class=ic><use href=#i-box></use></svg> Funcionário' : '<svg class=ic><use href=#i-bag></use></svg> Cliente'}</span>
+        ${u.phone ? `<p class="text-muted" style="font-size:.82rem"><svg class=ic><use href=#i-phone></use></svg> ${esc(Calc.telefone(u.phone) ? Calc.mascaraTelefone(u.phone) : u.phone)}</p>` : ''}
+        <span class="role-badge ${u.role === 'admin' ? 'rose' : u.role === 'funcionario' ? 'warn' : 'green'}">${u.role === 'admin' ? '<svg class=ic><use href=#i-crown></use></svg> Diretor' : u.role === 'funcionario' ? '<svg class=ic><use href=#i-badge></use></svg> Funcionário' : '<svg class=ic><use href=#i-bag></use></svg> Cliente'}</span>
         <div style="margin-top:1.25rem;display:flex;flex-direction:column;gap:.5rem">
           <button class="btn btn-primary btn-block btn-sm" onclick="openEditProfile()"><svg class=ic><use href=#i-edit></use></svg> Editar Perfil</button>
           <button class="btn btn-secondary btn-block btn-sm" onclick="openChangePass()"><svg class=ic><use href=#i-key></use></svg> Alterar Senha</button>

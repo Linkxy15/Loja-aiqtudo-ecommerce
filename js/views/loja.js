@@ -54,12 +54,13 @@ async function renderLoja() {
     ${STORE_CONFIG.heroImage ? `<img class="hero-img" src="${esc(STORE_CONFIG.heroImage)}" alt="Coleção AiqTudo"/>` : ''}
     <ul class="hero-facts">
       <li>
+        <span class="bolha"><svg class=ic><use href=#i-tag></use></svg></span>
         <strong>Preço de atacado</strong>
         <span>A partir de ${WS} peças, em toda a compra.</span>
         ${active.length > 0 ? `<div class="hero-progress" id="hero-progress">${heroProgressoHTML()}</div>` : ''}
       </li>
-      <li><strong>Entrega ou retirada</strong><span>Receba em casa ou retire na loja, na Cidade Nova.</span></li>
-      <li><strong>${DB.isCloud() ? 'Pague com PIX' : 'Pague como preferir'}</strong><span>${DB.isCloud() ? 'Sem taxa, com QR Code ou Copia e Cola.' : 'PIX sem taxa, débito ou crédito.'}</span></li>
+      <li><span class="bolha"><svg class=ic><use href=#i-truck></use></svg></span><strong>Entrega ou retirada</strong><span>Receba em casa ou retire na loja, na Cidade Nova.</span></li>
+      <li><span class="bolha"><svg class=ic><use href=#i-pix></use></svg></span><strong>${DB.isCloud() ? 'Pague com PIX' : 'Pague como preferir'}</strong><span>${DB.isCloud() ? 'Sem taxa, com QR Code ou Copia e Cola.' : 'PIX sem taxa, débito ou crédito.'}</span></li>
     </ul>
   </section>
 
@@ -70,17 +71,19 @@ async function renderLoja() {
   </div>
 
   <!-- Grid de produtos -->
-  <div class="products-grid" id="products-grid">${gradeHTML(active, list)}</div>
+  <div class="products-grid entrando" id="products-grid">${gradeHTML(active, list)}</div>
   </div>`;
 
   renderFooter();
 }
 
 // Atualiza só a grade de produtos (a caixa de busca continua com o foco)
-function atualizarGrade() {
+// `animar`: só ao trocar de categoria; durante a digitação da busca ficaria piscando
+function atualizarGrade(animar = false) {
   const grid = document.getElementById('products-grid');
   if (!grid) return;
   const { active, list } = produtosVisiveis();
+  grid.classList.toggle('entrando', animar);
   grid.innerHTML = gradeHTML(active, list);
 }
 function buscarLoja(texto) {
@@ -90,7 +93,7 @@ function buscarLoja(texto) {
 function lojaFilter(cat) {
   G.lojaFilter = cat;
   $$('#filter-row .chip').forEach((b) => b.classList.toggle('active', b.dataset.cat === cat));
-  atualizarGrade();
+  atualizarGrade(true);
 }
 
 function prodCard(p) {
@@ -99,11 +102,11 @@ function prodCard(p) {
   return `<article class="product-card" onclick="openProductDetail(${p.id})">
     <div class="product-img-wrap">
       ${img ? `<img class="product-img" src="${esc(img)}" alt="${esc(p.name)}" loading="lazy"/>` : `<div class="product-img product-img-ph"><svg class=ic><use href=#i-shirt></use></svg></div>`}
-      <span class="product-cat-badge">${esc(p.category || '')}</span>
       ${(p.stock || 0) < 5 && (p.stock || 0) > 0 ? '<span class="stock-badge warn">Últimas unidades</span>' : ''}
       ${semEstoque ? '<span class="stock-badge out">Esgotado</span>' : ''}
     </div>
     <div class="product-body">
+      <p class="product-cat">${esc(p.category || '')}</p>
       <p class="product-name">${esc(p.name)}</p>
       <p class="product-desc">${esc(p.description || '')}</p>
       <div class="product-prices">
@@ -115,10 +118,10 @@ function prodCard(p) {
     </div>
     <div class="product-footer" onclick="event.stopPropagation()">
       ${tamanhosHTML(p)}
-      <div class="qty-row">
-        <button class="qty-btn" onclick="adjQty(${p.id},-1)">−</button>
-        <input class="qty-in" id="qty-${p.id}" type="number" value="1" min="1" max="${p.stock || 99}"/>
-        <button class="qty-btn" onclick="adjQty(${p.id},1)">+</button>
+      <div class="qty-row${semEstoque ? ' hidden' : ''}">
+        <button class="qty-btn" aria-label="Diminuir" onclick="adjQty(${p.id},-1)">−</button>
+        <input class="qty-in" id="qty-${p.id}" aria-label="Quantidade" type="number" value="1" min="1" max="${p.stock || 99}"/>
+        <button class="qty-btn" aria-label="Aumentar" onclick="adjQty(${p.id},1)">+</button>
       </div>
       <button class="btn btn-primary btn-block btn-sm${semEstoque ? ' disabled' : ''}" onclick="${semEstoque ? 'void 0' : `addCart(${p.id})`}" ${semEstoque ? 'disabled' : ''}>
         ${semEstoque ? 'Esgotado' : '<svg class=ic><use href=#i-cart></use></svg> Adicionar'}
@@ -186,11 +189,40 @@ async function addCart(id, prefixo = 'qty') {
   await DB.saveCart(G.cart);
   updateNav();
   updateBadge();
+  voarParaCarrinho(inp);
   const prog = document.getElementById('hero-progress');
   if (prog) prog.innerHTML = heroProgressoHTML();
   if (pode < qty) toast(`Só temos ${stock} unidade(s): adicionamos ${pode}.`, 'warn');
   else toast(!G.user ? 'Adicionado! Faça login para finalizar' : 'Produto adicionado!', 'success');
   return true;
+}
+
+// Uma miniatura da peça "voa" até o carrinho, que dá um pulinho ao receber
+function voarParaCarrinho(origem) {
+  const alvo = document.querySelector('.nav-cart');
+  if (!alvo) return;
+  alvo.classList.add('pulo');
+  const foto = origem?.closest('.product-card, .modal')?.querySelector('img');
+  if (!foto || semMovimento()) return;
+  const de = foto.getBoundingClientRect(),
+    ate = alvo.getBoundingClientRect(),
+    lado = 90;
+  const mini = foto.cloneNode();
+  mini.className = 'miniatura-voando';
+  mini.removeAttribute('style');
+  mini.style.left = `${de.left + de.width / 2 - lado / 2}px`;
+  mini.style.top = `${de.top + de.height / 2 - lado / 2}px`;
+  document.body.appendChild(mini);
+  const dx = ate.left + ate.width / 2 - (de.left + de.width / 2),
+    dy = ate.top + ate.height / 2 - (de.top + de.height / 2);
+  mini.animate(
+    [
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${dx * 0.6}px, ${dy * 0.8 - 40}px) scale(.6)`, opacity: 0.95, offset: 0.6 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.12)`, opacity: 0.3 },
+    ],
+    { duration: 650, easing: 'cubic-bezier(.3,.1,.3,1)' },
+  ).onfinish = () => mini.remove();
 }
 
 // Confere o carrinho com o estoque ATUAL (busca de novo no banco).
@@ -213,8 +245,8 @@ function openProductDetail(id) {
     <h3>${esc(p.name)}</h3>
     <button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button>
   </div>
-  <div class="modal-body" style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
-    <div>${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" style="width:100%;border-radius:var(--radius);object-fit:cover;max-height:300px"/>` : `<div style="height:240px;background:var(--beige);color:var(--border2);display:flex;align-items:center;justify-content:center;font-size:4rem"><svg class=ic><use href=#i-shirt></use></svg></div>`}</div>
+  <div class="modal-body duas-colunas">
+    <div>${img ? `<img src="${esc(img)}" alt="${esc(p.name)}" style="width:100%;border-radius:var(--radius);object-fit:cover;max-height:300px"/>` : `<div style="height:240px;border-radius:var(--radius);background:var(--beige);color:var(--border2);display:flex;align-items:center;justify-content:center;font-size:4rem"><svg class=ic><use href=#i-shirt></use></svg></div>`}</div>
     <div>
       <span class="chip rose" style="margin-bottom:.75rem;display:inline-block">${esc(p.category || '')}</span>
       <p style="color:var(--muted);font-size:.9rem;margin-bottom:1rem;line-height:1.6">${esc(p.description || '')}</p>
