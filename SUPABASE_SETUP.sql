@@ -79,6 +79,7 @@ CREATE TABLE IF NOT EXISTS settings (
 -- CONTAS: este script NÃO cria usuários com senha conhecida.
 -- No primeiro acesso ao site, a tela de login pede para criar a conta do Diretor.
 
+-- APLICADO no projeto Supabase "aiqtudo" (sa-east-1) via migration schema_inicial_aiqtudo.
 -- RLS (Row Level Security): NÃO ative ainda com o login atual (a chave anon faz todas as
 -- operações e o site quebraria). A proteção completa exige migrar para o Supabase Auth.
 -- Veja SEGURANCA.md, seção "Plano para publicar".
