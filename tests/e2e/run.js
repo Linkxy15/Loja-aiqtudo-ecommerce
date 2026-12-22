@@ -21,6 +21,10 @@ const server = http.createServer((req, res) => {
       res.writeHead(404);
       return res.end();
     }
+    // Os testes usam sempre o banco local do navegador, nunca o Supabase real
+    if (path.basename(f) === 'config.js') {
+      data = String(data).replace(/const SUPABASE_URL = '[^']*'/, "const SUPABASE_URL = ''");
+    }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
     res.end(data);
   });
@@ -92,6 +96,32 @@ const ok = (cond, msg) => {
   ok(seg.certo && seg.errado, 'login aceita a senha certa e recusa a errada (sem devolver o hash)');
   ok(seg.migrou, 'conta antiga em btoa é convertida para hash no primeiro login');
   ok(seg.semAdmin === false, 'modo local não pede primeiro acesso');
+
+  // Primeiro acesso no modo nuvem: só quando o banco responde que não há Diretor
+  const pa = await page.evaluate(async () => {
+    const okOriginal = SB.ok,
+      fetchOriginal = window.fetch;
+    const com = async (resposta) => {
+      window.fetch = resposta;
+      return DB.semAdmin();
+    };
+    SB.ok = () => true;
+    try {
+      return {
+        vazio: await com(async () => new Response('[]')),
+        existe: await com(async () => new Response('[{"id":1}]')),
+        erro: await com(async () => new Response('{}', { status: 500 })),
+        semRede: await com(async () => {
+          throw new Error('sem rede');
+        }),
+      };
+    } finally {
+      SB.ok = okOriginal;
+      window.fetch = fetchOriginal;
+    }
+  });
+  ok(pa.vazio === true && pa.existe === false, 'primeiro acesso só aparece sem Diretor cadastrado');
+  ok(pa.erro === false && pa.semRede === false, 'falha do banco não oferece conta de Diretor');
 
   // Busca: o campo mantém o foco enquanto se digita
   await page.click('#loja-busca');

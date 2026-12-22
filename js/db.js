@@ -170,7 +170,16 @@ const DB = {
   // Só no modo nuvem: ainda não existe nenhum Diretor (primeiro acesso)
   async semAdmin() {
     if (!SB.ok()) return false;
-    return (await SB.sel('users', 'role=eq.admin&limit=1')).length === 0;
+    // Não usa SB.sel: ele devolve [] também quando o banco falha, e uma falha
+    // não pode ser confundida com "não existe Diretor".
+    try {
+      const r = await fetch(SB.url('users', 'select=id&role=eq.admin&limit=1'), { headers: SB.hdr() });
+      if (!r.ok) return false;
+      return (await r.json()).length === 0;
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
   },
 
   // ---- Normalização Supabase camelCase ----
