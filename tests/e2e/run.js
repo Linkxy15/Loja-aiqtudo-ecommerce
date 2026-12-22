@@ -95,6 +95,26 @@ const ok = (cond, msg) => {
   ok(seg.certo && seg.errado, 'login aceita a senha certa e recusa a errada (sem devolver o hash)');
   ok(seg.migrou, 'conta antiga em btoa é convertida para hash no primeiro login');
 
+  // Janelas: clicar fora não fecha formulários (login), só janelas de leitura
+  await page.evaluate(() => openLoginModal());
+  await page.fill('#a-em', 'maria@x.com');
+  await page.mouse.click(5, 5);
+  ok(
+    (await page.locator('#a-em').count()) === 1 && (await page.inputValue('#a-em')) === 'maria@x.com',
+    'clicar fora do login não fecha nem apaga o que foi digitado',
+  );
+  const campo = await page.locator('#a-em').boundingBox();
+  await page.mouse.move(campo.x + 60, campo.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  ok((await page.locator('#a-em').count()) === 1, 'selecionar texto e soltar fora não fecha o login');
+  await page.click('.modal-overlay .btn-icon');
+  ok((await page.locator('.modal-overlay').count()) === 0, 'o X fecha o login');
+  await page.evaluate(() => modal('<div class="modal-body">Aviso</div>'));
+  await page.mouse.click(5, 5);
+  ok((await page.locator('.modal-overlay').count()) === 0, 'clicar fora fecha janela de leitura');
+
   // Busca: o campo mantém o foco enquanto se digita
   await page.click('#loja-busca');
   await page.keyboard.type('vest', { delay: 30 });

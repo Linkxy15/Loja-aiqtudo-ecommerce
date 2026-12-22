@@ -47,9 +47,11 @@ function modal(html, opts = {}) {
   ov.className = 'modal-overlay';
   const sz = opts.lg ? '680px' : opts.xl ? '860px' : '500px';
   ov.innerHTML = `<div class="modal" style="max-width:${sz}">${html}</div>`;
+  // Clicar fora fecha só janelas de leitura. Com campos para preencher, fecha apenas no X,
+  // para não perder o que foi digitado.
   if (!opts.lock)
     ov.addEventListener('click', (e) => {
-      if (e.target === ov) {
+      if (e.target === ov && !ov.querySelector('input, textarea, select')) {
         ov.remove();
         stopCamera();
       }
