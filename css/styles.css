@@ -805,6 +805,11 @@ label{display:block;font-size:.76rem;font-weight:600;color:var(--muted);margin-b
    Medidas de canto (--r…) e cores ficam no :root, no começo do arquivo.
    ============================================================ */
 
+/* O plano grátis do Netlify põe um selo no canto de baixo. --selo guarda lugar para ele
+   não cobrir botões; sem o selo (outro plano ou hospedagem) o espaço volta a ser zero. */
+:root{--selo:0px}
+:root:has(#nl-badge-frame){--selo:52px}
+
 /* Ícones (Phosphor, ver index.html) */
 .ic{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em;display:inline-block;margin-right:.2em}
 .btn .ic,.btn-icon .ic,.chip .ic,.role-badge .ic,.nav-link .ic,.tab-icon .ic,.avatar-hint .ic,.bolha .ic,.empty-icon .ic,
@@ -1098,11 +1103,11 @@ td.actions-cell .btn{margin-right:.3rem}
 .modal{border:none;border-radius:26px;animation:slideUp .4s var(--mola)}
 @keyframes sumir{to{opacity:0}}
 @keyframes descer{to{transform:translateY(12px) scale(.98)}}
-#toast{border:none;border-radius:var(--r-pill);padding:.85rem 1.4rem;font-size:.92rem;max-width:min(420px,calc(100vw - 2rem));transition:transform .4s var(--mola),opacity .25s;font-weight:500}
+#toast{bottom:calc(2rem + var(--selo));border:none;border-radius:var(--r-pill);padding:.85rem 1.4rem;font-size:.92rem;max-width:min(420px,calc(100vw - 2rem));transition:transform .4s var(--mola),opacity .25s;font-weight:500}
 .toast-success{background:#3E5A2C}
 
 /* Rodapé */
-#site-footer{background:var(--espresso);color:var(--cream)}
+#site-footer{padding-bottom:var(--selo);background:var(--espresso);color:var(--cream)}
 .footer-col-title{font-size:1rem;letter-spacing:0;text-transform:none;font-weight:500;color:var(--cream)}
 .footer-social a.social-btn{border-radius:var(--r-pill);gap:.5rem;padding:.55rem 1.1rem;font-size:.9rem}
 .footer-wholesale-card{background:none;border:none;padding:0}
@@ -1129,9 +1134,9 @@ td.actions-cell .btn{margin-right:.3rem}
 }
 @media (max-width:640px){
   /* Menu vira uma barra embaixo, como em aplicativo (sem backdrop-filter no #navbar, que prenderia a barra no topo) */
-  #site-footer{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  #site-footer{padding-bottom:calc(68px + var(--selo) + env(safe-area-inset-bottom))}
   #navbar{height:58px;justify-content:center;backdrop-filter:none;background:var(--cream)}
-  #nav-links{position:fixed;left:0;right:0;bottom:0;z-index:200;justify-content:space-around;gap:0;background:var(--white);box-shadow:0 -6px 24px -8px rgba(43,27,22,.18);border-radius:22px 22px 0 0;padding:.45rem .4rem calc(.45rem + env(safe-area-inset-bottom))}
+  #nav-links{position:fixed;left:0;right:0;bottom:0;z-index:200;justify-content:space-around;gap:0;background:var(--white);box-shadow:0 -6px 24px -8px rgba(43,27,22,.18);border-radius:22px 22px 0 0;padding:.45rem .4rem calc(.45rem + var(--selo) + env(safe-area-inset-bottom))}
   .nav-link,.nav-link-cta,.nav-link-avatar,.nav-link-sair{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:.3rem;height:54px;margin:0;padding:0;font-size:.74rem;color:var(--muted);background:none;border-radius:16px}
   .nav-link .ic{display:block;width:1.45rem;height:1.45rem}
   .so-celular{display:inline}
@@ -1146,8 +1151,8 @@ td.actions-cell .btn{margin-right:.3rem}
   .step-item{min-width:58px}
   .modal .duas-colunas{grid-template-columns:1fr}
   .modal-overlay{padding:0;align-items:flex-end}
-  .modal{border-radius:26px 26px 0 0;max-width:none!important}
-  #toast{left:1rem;right:1rem;bottom:calc(84px + env(safe-area-inset-bottom));max-width:none}
+  .modal{border-radius:26px 26px 0 0;max-width:none!important;padding-bottom:var(--selo)}
+  #toast{left:1rem;right:1rem;bottom:calc(84px + var(--selo) + env(safe-area-inset-bottom));max-width:none}
   .stat-card{padding:1rem}
   .stat-value{font-size:1.3rem}
 }
