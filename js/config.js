@@ -12,8 +12,8 @@
 //  4. Copie "Project URL" e "anon public key"
 //  5. Cole abaixo e execute o arquivo SUPABASE_SETUP.sql no SQL Editor
 // ----------------------------------------------------------------
-const SUPABASE_URL = ''; // ex: 'https://xyzabc.supabase.co'
-const SUPABASE_ANON = ''; // ex: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+const SUPABASE_URL = 'https://yvyocerdxovzbsgbpzee.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl2eW9jZXJkeG92emJzZ2JwemVlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4OTc5OTUsImV4cCI6MjExMzQ3Mzk5NX0.hDBVbBhOta5DBZ3QGIJ8YTCKTWROxJIZp5JaMWNZuoU'; // chave anon (pública)
 
 // ----------------------------------------------------------------
 //   INFORMAÇÕES DA LOJA
