@@ -1,0 +1,7 @@
+# Cabeçalhos do site no Cloudflare Pages.
+# X-Robots-Tag deixa a loja fora do Google enquanto está em teste: APAGUE essa linha no lançamento.
+/*
+  X-Robots-Tag: noindex
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
