@@ -69,4 +69,12 @@ const PIX = {
   },
 };
 
+// Desenha o QR Code aqui mesmo (js/vendor/qrcode.js), sem depender de outro site
+PIX.qrSVG = function (codigo) {
+  const q = qrcode(0, 'M');
+  q.addData(codigo);
+  q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'QR Code PIX' });
+};
+
 if (typeof module !== 'undefined') module.exports = PIX; // permite testar em Node

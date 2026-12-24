@@ -309,26 +309,28 @@ function renderPayBody(tipo, total) {
     setPayConfirm(tipo, total);
   } else {
     // O código PIX só aparece depois que o pedido existe e a peça está reservada
-    el.innerHTML = `<div class="info-box"><svg class=ic><use href=#i-info></use></svg><span>Ao fazer o pedido, suas peças ficam reservadas e o QR Code do PIX aparece na próxima tela.</span></div>`;
+    el.innerHTML = `<div class="info-box"><svg class=ic><use href=#i-info></use></svg><span>Ao fazer o pedido, suas peças ficam reservadas${DB.isCloud() ? ' por 10 minutos' : ''} e o QR Code do PIX aparece na próxima tela.</span></div>`;
     setPayConfirm('pix', total);
   }
 }
 // QR Code e "Copia e Cola" (BR Code, js/pix.js) com o valor do pedido.
 // Para mudar a chave, edite PIX_CONFIG em js/config.js
-function pixBoxHTML(total) {
+function pixBoxHTML(o) {
+  const total = o.total;
   let code = '';
   try {
     code = PIX.payload(PIX_CONFIG, total, STORE_CONFIG.address.cidade);
   } catch (e) {
     console.error('PIX', e);
   }
-  const qrUrl =
-    PIX_CONFIG.qrCodeUrl ||
-    (code ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(code)}` : '');
+  const qr = PIX_CONFIG.qrCodeUrl
+    ? `<img src="${esc(PIX_CONFIG.qrCodeUrl)}" width="200" height="200" alt="QR Code PIX"/>`
+    : code && PIX.qrSVG(code);
   G.pixCode = code;
   return `<div class="pix-box">
+      ${prazoHTML(o)}
       <p class="text-muted" style="margin-bottom:1rem">Escaneie o QR Code com seu banco ou use o PIX Copia e Cola</p>
-      ${qrUrl ? `<div class="qr-frame"><img src="${qrUrl}" width="200" height="200" alt="QR Code PIX"/></div>` : '<p class="error-msg">PIX indisponível: chave não configurada.</p>'}
+      ${qr ? `<div class="qr-frame">${qr}</div>` : '<p class="error-msg">PIX indisponível: chave não configurada.</p>'}
       ${
         code
           ? `<p style="font-size:.78rem;color:var(--muted);margin:.5rem 0 .3rem">PIX Copia e Cola</p>
@@ -337,12 +339,17 @@ function pixBoxHTML(total) {
           : ''
       }
       <p style="margin-top:.75rem;font-weight:600;color:var(--success)">Valor: ${fmt(total)}</p>
-      <div class="info-box" style="margin-top:.75rem;text-align:left"><svg class=ic><use href=#i-info></use></svg> Depois que você pagar, a loja confere o PIX e confirma o pedido.</div>
+      <div class="info-box" style="margin-top:.75rem;text-align:left"><svg class=ic><use href=#i-info></use></svg> ${o.expiraEm ? 'A loja precisa confirmar o PIX dentro do prazo, então pague logo e avise pelo chat do pedido. Depois do prazo, o pedido é cancelado.' : 'Depois que você pagar, a loja confere o PIX e confirma o pedido.'}</div>
     </div>`;
 }
-function abrirPix(total) {
+async function abrirPix(id) {
+  const o = await DB.get('orders', id);
+  if (o?.status !== 'Aguardando pagamento') {
+    toast('Este pedido não está mais aguardando pagamento.', 'warn');
+    return renderPerfil();
+  }
   modal(`<div class="modal-header"><h3>Pagar com PIX</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
-  <div class="modal-body">${pixBoxHTML(total)}</div>`);
+  <div class="modal-body">${pixBoxHTML(o)}</div>`);
 }
 function setPayConfirm(tipo, total) {
   const el = document.getElementById('pay-confirm');
@@ -473,7 +480,7 @@ function cartStep4() {
     <h2>Pedido ${o.paymentConfirmed ? 'Confirmado' : 'Recebido'}!</h2>
     <p class="text-muted mt-1">Pedido #${o.id} · ${fmtDate(o.date)}</p>
     ${!o.paymentConfirmed ? `<div class="info-box" style="max-width:460px;margin:1rem auto"><svg class=ic><use href=#i-clock></use></svg> Aguardando confirmação de pagamento. Nossa equipe irá verificar e atualizar seu pedido.</div>` : ''}
-    ${!o.paymentConfirmed && o.pagamento === 'pix' ? `<div class="card" style="max-width:460px;margin:1rem auto 0"><div class="card-body">${pixBoxHTML(o.total)}</div></div>` : ''}
+    ${!o.paymentConfirmed && o.pagamento === 'pix' ? `<div class="card" style="max-width:460px;margin:1rem auto 0"><div class="card-body">${pixBoxHTML(o)}</div></div>` : ''}
     <div class="card mt-3" style="max-width:460px;margin:1.5rem auto 0;text-align:left"><div class="card-body">
       <p class="section-label">Resumo</p>
       ${(o.items || [])

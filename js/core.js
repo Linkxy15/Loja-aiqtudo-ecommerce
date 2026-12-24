@@ -15,11 +15,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   } finally {
     loaderOn(false);
   }
-  navigate(location.hash.replace('#', '').split('?')[0] || 'loja');
+  await navigate(location.hash.replace('#', '').split('?')[0] || 'loja');
+  if (G.novaSenha && G.user) openNovaSenha();
 });
 
 // Erros do banco em qualquer botão ou tela viram um aviso, em vez de falhar em silêncio
+window.addEventListener('error', (e) => DB.registrarErro(e.message));
 window.addEventListener('unhandledrejection', (e) => {
+  // Internet caindo, sessão vencida e avisos do banco (P0001) não são defeitos do site
+  if (!['rede', 'sessao', 'P0001'].includes(e.reason?.codigo))
+    DB.registrarErro(`${e.reason?.message || e.reason} ${e.reason?.codigo || ''}`);
   if (!e.reason?.aiq) return;
   e.preventDefault();
   if (e.reason.codigo === 'sessao') {
@@ -51,8 +56,8 @@ async function navigate(view, opts = {}) {
     // Rota desconhecida (ex.: #qualquercoisa) volta para a loja em vez de tela em branco
     if (!['loja', 'carrinho', 'funcionario', 'admin', 'minhasconta', 'politica', 'contato'].includes(view))
       view = 'loja';
-    if (view === 'admin' && G.user?.role !== 'admin') view = 'loja';
-    if (view === 'funcionario' && !['funcionario', 'admin'].includes(G.user?.role)) view = 'loja';
+    if (view === 'admin' && !ehGestor(G.user)) view = 'loja';
+    if (view === 'funcionario' && !['funcionario', 'diretor', 'admin'].includes(G.user?.role)) view = 'loja';
     if ((view === 'carrinho' || view === 'minhasconta') && !G.user) {
       openLoginModal(() => navigate(view));
       return;
@@ -115,12 +120,12 @@ function updateNav() {
       // Funcionário: Loja | Produtos | Avatar | Sair  (sem carrinho)
       h += `<a class="nav-link${v === 'funcionario' ? ' active' : ''}" onclick="navigate('funcionario')"><svg class="ic so-celular"><use href=#i-box></use></svg>Produtos</a>`;
     }
-    if (u.role === 'admin') {
-      // Admin: Loja | Painel | Produtos | Carrinho | Avatar | Sair
+    if (ehGestor(u)) {
+      // Admin e Diretor: Loja | Painel | Produtos | Carrinho | Avatar | Sair
       h += `<a class="nav-link${v === 'admin' ? ' active' : ''}" onclick="navigate('admin')"><svg class="ic so-celular"><use href=#i-chart></use></svg>Painel</a>`;
       h += `<a class="nav-link${v === 'funcionario' ? ' active' : ''}" onclick="navigate('funcionario')"><svg class="ic so-celular"><use href=#i-box></use></svg>Produtos</a>`;
     }
-    // Carrinho visível para cliente e admin (não para funcionário)
+    // Carrinho visível para cliente, Diretor e Admin (não para funcionário)
     if (u.role !== 'funcionario') {
       h += `<a class="nav-link nav-cart${v === 'carrinho' ? ' active' : ''}" onclick="navigate('carrinho')" aria-label="Carrinho"><svg class=ic><use href=#i-cart></use></svg><span class="so-celular">Carrinho</span><span class="cart-badge" style="display:${n > 0 ? 'flex' : 'none'}">${n}</span></a>`;
     }
@@ -146,6 +151,7 @@ function updateBadge() {
 async function doLogout() {
   await DB.sair();
   G.user = null;
+  G.adminTab = null;
   sessionStorage.removeItem('aiq_u');
   navigate('loja');
 }

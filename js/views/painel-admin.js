@@ -2,6 +2,10 @@
 //  VIEW: ADMIN — relatórios completos
 // ================================================================
 async function renderAdmin() {
+  const admin = G.user.role === 'admin';
+  // Sistema e Usuários são só do Admin (o banco também recusa para os outros)
+  if (!G.adminTab || (!admin && ['sistema', 'usuarios'].includes(G.adminTab)))
+    G.adminTab = admin ? 'sistema' : 'dashboard';
   const [orders, products, users] = await Promise.all([
     DB.getAllOrders(),
     DB.getAllProducts(),
@@ -9,19 +13,20 @@ async function renderAdmin() {
   ]);
   document.getElementById('app').innerHTML = `<div class="view">
   <div class="panel-header">
-    <div><h2 class="serif">Painel do Diretor</h2><p class="text-muted">Olá, ${esc(G.user.name.split(' ')[0])}</p></div>
+    <div><h2 class="serif">Painel do ${PAPEIS[G.user.role].nome}</h2><p class="text-muted">Olá, ${esc(G.user.name.split(' ')[0])}</p></div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
       <div class="sync-pill ${DB.isCloud() ? 'on' : 'off'}"><div class="sync-dot-sm"></div><span>${DB.isCloud() ? '<svg class=ic><use href=#i-cloud></use></svg> Supabase ativo' : '<svg class=ic><use href=#i-save></use></svg> Banco local'}</span></div>
-      <button class="btn btn-secondary btn-sm" onclick="openSyncHelp()"><svg class=ic><use href=#i-refresh></use></svg> Sincronização</button>
+      ${admin ? '<button class="btn btn-secondary btn-sm" onclick="openSyncHelp()"><svg class=ic><use href=#i-refresh></use></svg> Sincronização</button>' : ''}
       <button class="btn btn-secondary btn-sm" onclick="openEditProfile()"><svg class=ic><use href=#i-edit></use></svg> Meu Perfil</button>
     </div>
   </div>
   <div class="tab-bar">
+    ${admin ? `<button class="tab-btn ${G.adminTab === 'sistema' ? 'active' : ''}" data-tab="sistema" onclick="setAdminTab('sistema')"><span class="tab-icon"><svg class=ic><use href=#i-bolt></use></svg></span>Sistema</button>` : ''}
     <button class="tab-btn ${G.adminTab === 'dashboard' ? 'active' : ''}" data-tab="dashboard" onclick="setAdminTab('dashboard')"><span class="tab-icon"><svg class=ic><use href=#i-chart></use></svg></span>Relatórios</button>
     <button class="tab-btn ${G.adminTab === 'pedidos' ? 'active' : ''}" data-tab="pedidos" onclick="setAdminTab('pedidos')"><span class="tab-icon"><svg class=ic><use href=#i-receipt></use></svg></span>Pedidos</button>
     <button class="tab-btn ${G.adminTab === 'concluidos' ? 'active' : ''}" data-tab="concluidos" onclick="setAdminTab('concluidos')"><span class="tab-icon"><svg class=ic><use href=#i-check></use></svg></span>Concluídos</button>
     <button class="tab-btn ${G.adminTab === 'produtos' ? 'active' : ''}" data-tab="produtos" onclick="setAdminTab('produtos')"><span class="tab-icon"><svg class=ic><use href=#i-box></use></svg></span>Produtos</button>
-    <button class="tab-btn ${G.adminTab === 'usuarios' ? 'active' : ''}" data-tab="usuarios" onclick="setAdminTab('usuarios')"><span class="tab-icon"><svg class=ic><use href=#i-users></use></svg></span>Usuários</button>
+    ${admin ? `<button class="tab-btn ${G.adminTab === 'usuarios' ? 'active' : ''}" data-tab="usuarios" onclick="setAdminTab('usuarios')"><span class="tab-icon"><svg class=ic><use href=#i-users></use></svg></span>Usuários</button>` : ''}
   </div>
   <div id="admin-body" class="panel-in"></div>
   </div>`;
@@ -46,6 +51,9 @@ async function setAdminTab(tab) {
 function renderAdminBody(orders, products, users) {
   const el = document.getElementById('admin-body');
   if (!el) return;
+  if (G.adminTab === 'sistema') return renderSistema(el);
+  const todos = orders;
+  if (G.adminTab === 'dashboard') orders = orders.filter((o) => o.status !== 'Cancelado'); // cancelado não é receita
   const rev = orders.reduce((s, o) => s + (o.total || 0), 0);
   const tot = orders.length,
     wsN = orders.filter((o) => o.isWholesale).length;
@@ -65,7 +73,7 @@ function renderAdminBody(orders, products, users) {
     const revRt = orders.filter((o) => !o.isWholesale).reduce((s, o) => s + (o.total || 0), 0);
     // Status dos pedidos
     const byStatus = {};
-    orders.forEach((o) => {
+    todos.forEach((o) => {
       byStatus[o.status] = (byStatus[o.status] || 0) + 1;
     });
 
@@ -109,7 +117,7 @@ function renderAdminBody(orders, products, users) {
             .sort((a, b) => b[1] - a[1])
             .map(
               ([s, c]) =>
-                `<div class="bar-row"><span class="bar-lbl">${s}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round((c / tot) * 100)}%"></div></div><span class="bar-val">${c}</span></div>`,
+                `<div class="bar-row"><span class="bar-lbl">${s}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round((c / todos.length) * 100)}%"></div></div><span class="bar-val">${c}</span></div>`,
             )
             .join('')}
         </div>
@@ -179,7 +187,7 @@ function renderAdminBody(orders, products, users) {
         <p class="section-label">Usuários do Sistema</p>
         <button class="btn btn-primary btn-sm" onclick="openAddUser()">+ Novo usuário</button>
       </div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Acesso</th><th>Ações</th></tr></thead><tbody>${users.map((u) => `<tr><td>${esc(u.name)}${u.isDefault ? ` <span style="font-size:.7rem;color:var(--muted)">(padrão)</span>` : ''}</td><td style="font-size:.84rem">${esc(u.email)}</td><td><span class="role-badge ${u.role === 'admin' ? 'rose' : u.role === 'funcionario' ? 'warn' : 'green'}">${u.role === 'admin' ? '<svg class=ic><use href=#i-crown></use></svg> Diretor' : u.role === 'funcionario' ? '<svg class=ic><use href=#i-badge></use></svg> Funcionário' : '<svg class=ic><use href=#i-bag></use></svg> Cliente'}</span></td><td class="actions-cell"><button class="btn btn-secondary btn-xs" onclick="openEditUser(${u.id})"><svg class=ic><use href=#i-edit></use></svg></button>${u.id !== G.user?.id ? `<button class="btn btn-danger btn-xs" onclick="deleteUser(${u.id})"><svg class=ic><use href=#i-trash></use></svg></button>` : '<span class="text-muted" style="font-size:.75rem">Você</span>'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Acesso</th><th>Ações</th></tr></thead><tbody>${users.map((u) => `<tr><td>${esc(u.name)}${u.isDefault ? ` <span style="font-size:.7rem;color:var(--muted)">(padrão)</span>` : ''}</td><td style="font-size:.84rem">${esc(u.email)}</td><td>${papelHTML(u.role)}</td><td class="actions-cell"><button class="btn btn-secondary btn-xs" onclick="openEditUser(${u.id})"><svg class=ic><use href=#i-edit></use></svg></button>${u.id !== G.user?.id ? `<button class="btn btn-danger btn-xs" onclick="deleteUser(${u.id})"><svg class=ic><use href=#i-trash></use></svg></button>` : '<span class="text-muted" style="font-size:.75rem">Você</span>'}</td></tr>`).join('')}</tbody></table></div>
     </div></div>
     <div style="display:flex;flex-direction:column;gap:1rem">
       <div class="sync-panel">
@@ -206,10 +214,73 @@ function renderAdminBody(orders, products, users) {
   }
 }
 
+// ---- Sistema: gráficos de como a loja está funcionando (só Admin) ----
+function graficoDias(titulo, dias, campo, formato = String) {
+  const max = Math.max(...dias.map((d) => d[campo]), 0);
+  const total = dias.reduce((s, d) => s + d[campo], 0);
+  const data = (d) => d.dia.slice(8) + '/' + d.dia.slice(5, 7);
+  return `<div class="card"><div class="card-body graf" data-graf="${campo}">
+    <p class="section-label">${titulo}</p>
+    <p class="graf-total">${formato(total)} <small>em ${dias.length} dias</small></p>
+    <div class="graf-colunas" role="img" aria-label="${titulo}: ${formato(total)} em ${dias.length} dias, máximo de ${formato(max)} em um dia">
+      ${dias.map((d) => `<div class="graf-col" data-dica="${data(d)}: ${formato(d[campo])}"><span style="height:${max ? (d[campo] / max) * 100 : 0}%"></span></div>`).join('')}
+    </div>
+    <div class="graf-eixo"><span>${data(dias[0])}</span><span>${data(dias[dias.length - 1])}</span></div>
+  </div></div>`;
+}
+async function renderSistema(el) {
+  const ini = performance.now();
+  const s = await DB.painelSistema();
+  const ms = Math.round(performance.now() - ini);
+  if (G.adminTab !== 'sistema') return; // trocou de aba enquanto carregava
+  const nuvem = DB.isCloud();
+  const mb = (s.bancoBytes || 0) / 1048576;
+  // A rotina de cancelamento roda a cada 30 segundos: parada há 5 minutos é problema
+  const rotinaOk = s.rotinaEm && SB.agora() - new Date(s.rotinaEm) < 300000;
+  const erros = s.dias.reduce((t, d) => t + d.erros, 0);
+  const status = Object.entries(s.status).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(...status.map((x) => x[1]), 1);
+  const linha = (nome, valor, cls = '') =>
+    `<div class="kpi-row ${cls}"><span>${nome}</span><strong>${valor}</strong></div>`;
+  el.innerHTML = `
+    <div class="duas-colunas mb-2">
+      <div class="card"><div class="card-body">
+        <p class="section-label">Situação do sistema</p>
+        <div class="kpi-list">
+          ${linha('Banco de dados', nuvem ? `No ar (respondeu em ${ms} ms)` : 'Local, só neste navegador', nuvem ? 'success' : 'warn')}
+          ${nuvem ? linha('Cancelamento automático', rotinaOk ? 'Funcionando' : 'Parado: verifique o Supabase', rotinaOk ? 'success' : 'warn') : ''}
+          ${nuvem ? linha('Tamanho do banco', `${mb.toFixed(1).replace('.', ',')} MB`) : ''}
+          ${linha('Contas cadastradas', s.usuarios)}
+          ${nuvem ? linha('Contas que entraram hoje', s.acessosHoje) : ''}
+          ${nuvem ? linha('Erros em 14 dias', erros, erros ? 'warn' : 'success') : ''}
+        </div>
+      </div></div>
+      <div class="card"><div class="card-body">
+        <p class="section-label">Pedidos por status</p>
+        ${status.length ? `<div class="bar-chart">${status.map(([n, c]) => `<div class="bar-row"><span class="bar-lbl">${esc(n)}</span><div class="bar-track"><div class="bar-fill" style="width:${(c / max) * 100}%"></div></div><span class="bar-val">${c}</span></div>`).join('')}</div>` : '<p class="text-muted">Nenhum pedido ainda.</p>'}
+      </div></div>
+    </div>
+    <div class="graf-grade mb-2">
+      ${graficoDias('Vendas pagas', s.dias, 'vendas', fmt)}
+      ${graficoDias('Pedidos feitos', s.dias, 'pedidos')}
+      ${nuvem ? graficoDias('Cancelados por falta de pagamento', s.dias, 'vencidos') : ''}
+      ${graficoDias('Novos cadastros', s.dias, 'cadastros')}
+      ${nuvem ? graficoDias('Erros no site', s.dias, 'erros') : ''}
+    </div>
+    ${
+      s.ultimosErros.length
+        ? `<div class="card mb-2"><div class="card-body"><p class="section-label">Últimos erros</p><div class="kpi-list">${s.ultimosErros.map((e) => `<div class="kpi-row"><span style="overflow-wrap:anywhere">${esc(e.texto)}${e.tela ? ` (${esc(e.tela)})` : ''}</span><small class="text-muted">${fmtDate(e.em)}</small></div>`).join('')}</div></div></div>`
+        : ''
+    }
+    <details class="card"><summary class="card-body">Ver os números em tabela</summary>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Dia</th><th>Vendas pagas</th><th>Pedidos</th><th>Vencidos</th><th>Cadastros</th><th>Erros</th></tr></thead><tbody>${s.dias.map((d) => `<tr><td>${d.dia.split('-').reverse().join('/')}</td><td>${fmt(d.vendas)}</td><td>${d.pedidos}</td><td>${d.vencidos}</td><td>${d.cadastros}</td><td>${d.erros}</td></tr>`).join('')}</tbody></table></div>
+    </details>`;
+}
+
 // Users CRUD (admin)
 function openAddUser() {
   modal(
-    `<div class="modal-header"><h3>Novo Usuário</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div><div class="modal-body"><div class="form-group"><label>Nome *</label><input id="nu-n" placeholder="Nome completo"/></div><div class="form-group"><label>E-mail *</label><input id="nu-e" type="email" placeholder="email@exemplo.com"/></div><div class="form-group"><label>Senha *</label><input id="nu-p" type="password" placeholder="Mínimo 8, com letras e números"/></div><div class="form-group"><label>Acesso</label><select id="nu-r"><option value="cliente">Cliente</option><option value="funcionario">Funcionário</option><option value="admin">Diretor</option></select></div><p class="error-msg hidden" id="nu-err"></p><button class="btn btn-primary btn-block mt-1" onclick="addUser()">Criar</button></div>`,
+    `<div class="modal-header"><h3>Novo Usuário</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div><div class="modal-body"><div class="form-group"><label>Nome *</label><input id="nu-n" placeholder="Nome completo"/></div><div class="form-group"><label>E-mail *</label><input id="nu-e" type="email" placeholder="email@exemplo.com"/></div><div class="form-group"><label>Senha *</label>${senhaHTML('nu-p', 'Mínimo 8, com letras e números')}</div><div class="form-group"><label>Acesso</label><select id="nu-r">${opcoesPapel('cliente')}</select></div><p class="error-msg hidden" id="nu-err"></p><button class="btn btn-primary btn-block mt-1" onclick="addUser()">Criar</button></div>`,
   );
 }
 async function addUser() {
@@ -239,7 +310,7 @@ async function openEditUser(id) {
   const u = users.find((x) => x.id === id);
   if (!u) return;
   modal(
-    `<div class="modal-header"><h3>Editar Usuário</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div><div class="modal-body"><div class="form-group"><label>Nome</label><input id="eu-n" value="${esc(u.name)}"/></div><div class="form-group"><label>E-mail</label><input id="eu-e" type="email" value="${esc(u.email)}" ${DB.isCloud() ? 'disabled' : ''}/></div><div class="form-group"><label>Acesso</label><select id="eu-r"><option value="cliente" ${u.role === 'cliente' ? 'selected' : ''}>Cliente</option><option value="funcionario" ${u.role === 'funcionario' ? 'selected' : ''}>Funcionário</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Diretor</option></select></div>${DB.isCloud() ? '' : '<div class="form-group"><label>Nova Senha (opcional)</label><input id="eu-p" type="password" placeholder="Deixe em branco para manter"/></div>'}<p class="error-msg hidden" id="eu-err"></p><button class="btn btn-primary btn-block" onclick="saveEditUser(${id})"><svg class=ic><use href=#i-save></use></svg> Salvar</button></div>`,
+    `<div class="modal-header"><h3>Editar Usuário</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div><div class="modal-body"><div class="form-group"><label>Nome</label><input id="eu-n" value="${esc(u.name)}"/></div><div class="form-group"><label>E-mail</label><input id="eu-e" type="email" value="${esc(u.email)}" ${DB.isCloud() ? 'disabled' : ''}/></div><div class="form-group"><label>Acesso</label><select id="eu-r">${opcoesPapel(u.role)}</select></div>${DB.isCloud() ? '' : `<div class="form-group"><label>Nova Senha (opcional)</label>${senhaHTML('eu-p', 'Deixe em branco para manter')}</div>`}<p class="error-msg hidden" id="eu-err"></p><button class="btn btn-primary btn-block" onclick="saveEditUser(${id})"><svg class=ic><use href=#i-save></use></svg> Salvar</button></div>`,
   );
 }
 async function saveEditUser(id) {
@@ -264,11 +335,11 @@ async function saveEditUser(id) {
     errEl.classList.remove('hidden');
     return;
   }
-  // Nunca deixar a loja sem nenhum Diretor
+  // Nunca deixar a loja sem nenhum Admin
   const todos = await DB.getAllUsers();
   const atual = todos.find((x) => x.id === id);
   if (atual?.role === 'admin' && role !== 'admin' && todos.filter((x) => x.role === 'admin').length <= 1) {
-    errEl.textContent = 'A loja precisa de pelo menos um Diretor.';
+    errEl.textContent = 'A loja precisa de pelo menos um Admin.';
     errEl.classList.remove('hidden');
     return;
   }
@@ -284,7 +355,7 @@ async function deleteUser(id) {
   const todos = await DB.getAllUsers();
   const alvo = todos.find((x) => x.id === id);
   if (alvo?.role === 'admin' && todos.filter((x) => x.role === 'admin').length <= 1) {
-    toast('A loja precisa de pelo menos um Diretor.', 'warn');
+    toast('A loja precisa de pelo menos um Admin.', 'warn');
     return;
   }
   await DB.deleteUser(id);

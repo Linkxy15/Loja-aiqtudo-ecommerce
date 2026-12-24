@@ -3,7 +3,7 @@
 --  Execute UMA vez, em um projeto Supabase vazio: SQL Editor > New query.
 --  Já aplicado no projeto "aiqtudo" (São Paulo) pela migration schema_seguro_aiqtudo.
 --
---  Para criar o primeiro Diretor: cadastre-se pelo site e depois rode aqui
+--  Para criar o primeiro Admin: cadastre-se pelo site e depois rode aqui
 --    update public.profiles set role = 'admin' where email = 'SEU_EMAIL';
 -- ================================================================
 
@@ -14,7 +14,7 @@ create table public.profiles (
   name text not null check (char_length(name) between 1 and 80),
   email text not null,
   phone text not null default '' check (char_length(phone) <= 30),
-  role text not null default 'cliente' check (role in ('cliente','funcionario','admin')),
+  role text not null default 'cliente' check (role in ('cliente','funcionario','diretor','admin')),
   avatar_color text not null default '#7A1D3A' check (avatar_color ~ '^#[0-9A-Fa-f]{6}$'),
   created_at timestamptz not null default now()
 );
@@ -54,6 +54,8 @@ create table public.orders (
   status text not null default 'Aguardando pagamento'
     check (status in ('Aguardando pagamento','Confirmado','Em separação','Enviado','Entregue','Cancelado')),
   payment_confirmed boolean not null default false,
+  expira_em timestamptz not null default (now() + interval '10 minutes'), -- limite para confirmar o PIX
+  cancelado_por_prazo boolean not null default false,
   created_at timestamptz not null default now()
 );
 create index on public.orders (user_id);
@@ -79,11 +81,8 @@ create table public.coupons (
   val numeric(10,2) not null default 0 check (val >= 0),
   active boolean not null default true
 );
-insert into public.coupons (code, descricao, tipo, val) values
-  ('AIQTUDO10','10% de desconto em todo o pedido','pct',10),
-  ('BEMVINDO','R$20,00 de desconto','fixo',20),
-  ('FRETE0','Frete grátis no pedido','frete',0),
-  ('VERAO25','25% de desconto — Promoção Verão','pct',25);
+-- Este repositório é público: crie os cupons de verdade só no banco, nunca aqui. Exemplo:
+--   insert into public.coupons (code, descricao, tipo, val) values ('CODIGO','10% de desconto','pct',10);
 
 -- Uma única linha com as regras de preço
 create table public.store_rules (
@@ -106,7 +105,7 @@ $$ select id from public.profiles where auth_id = (select auth.uid()) $$;
 create function private.meu_papel() returns text language sql stable security definer set search_path = '' as
 $$ select role from public.profiles where auth_id = (select auth.uid()) $$;
 create function private.eh_equipe() returns boolean language sql stable security definer set search_path = '' as
-$$ select coalesce(private.meu_papel() in ('funcionario','admin'), false) $$;
+$$ select coalesce(private.meu_papel() in ('funcionario','diretor','admin'), false) $$;
 create function private.eh_admin() returns boolean language sql stable security definer set search_path = '' as
 $$ select coalesce(private.meu_papel() = 'admin', false) $$;
 
@@ -224,6 +223,36 @@ language sql security definer set search_path = '' as
 $$ insert into public.messages (order_id, type, from_name, from_role, text)
    values (p_pedido, 'system', 'Sistema', 'sistema', p_texto) $$;
 
+-- Cancela os pedidos que passaram do prazo sem pagamento confirmado e devolve as peças
+create function private.cancelar_vencidos() returns int language plpgsql security definer set search_path = '' as $$
+declare v_ids bigint[]; o public.orders; n int := 0;
+begin
+  select array_agg(id) into v_ids from (select id from public.orders
+    where status = 'Aguardando pagamento' and not payment_confirmed and expira_em <= now()
+    order by id for update skip locked) x;
+  if v_ids is null then return 0; end if;
+  -- Trava os produtos sempre na mesma ordem para não travar junto com uma compra
+  perform 1 from public.products where id in (
+    select (e->'product'->>'id')::bigint from public.orders p, jsonb_array_elements(p.items) e where p.id = any(v_ids))
+    order by id for update;
+  for o in select * from public.orders where id = any(v_ids) order by id loop
+    perform private.mover_estoque(o.items, -1);
+    update public.orders set status = 'Cancelado', cancelado_por_prazo = true where id = o.id;
+    perform private.msg_sistema(o.id, 'Pedido cancelado: o pagamento não foi confirmado em 10 minutos. As peças voltaram ao estoque.');
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- Erros que aconteceram no navegador das pessoas (aparecem no painel do Admin)
+create table private.erros (
+  id bigint generated always as identity primary key,
+  texto text not null,
+  tela text not null default '',
+  created_at timestamptz not null default now()
+);
+create index on private.erros (created_at);
+
 -- 3. FUNÇÕES QUE O SITE CHAMA
 create function public.cotar_pedido(p_itens jsonb, p_cupom text, p_entrega text, p_cep text)
 returns jsonb language sql stable security definer set search_path = '' as
@@ -288,7 +317,10 @@ begin
   elsif o.status = 'Cancelado' then
     perform private.mover_estoque(o.items, 1);
   end if;
-  update public.orders set status = p_status where id = o.id;
+  -- Voltar para "Aguardando pagamento" dá um novo prazo de 10 minutos
+  update public.orders set status = p_status, cancelado_por_prazo = false,
+    expira_em = case when p_status = 'Aguardando pagamento' then now() + interval '10 minutes' else expira_em end
+  where id = o.id;
 end $$;
 
 create function public.confirmar_pagamento(p_pedido bigint) returns void
@@ -337,11 +369,11 @@ end $$;
 create function public.definir_papel(p_usuario bigint, p_papel text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  -- Trava os Diretores para que duas trocas simultâneas não deixem a loja sem nenhum
+  -- Trava os Admins para que duas trocas simultâneas não deixem a loja sem nenhum
   perform 1 from public.profiles where role = 'admin' order by id for update;
   if not private.eh_admin() then raise exception 'Sem permissão.'; end if;
   if p_papel <> 'admin' and not exists (select 1 from public.profiles where role = 'admin' and id <> p_usuario) then
-    raise exception 'A loja precisa de pelo menos um Diretor.';
+    raise exception 'A loja precisa de pelo menos um Admin.';
   end if;
   update public.profiles set role = p_papel where id = p_usuario;
   if not found then raise exception 'Usuário não encontrado.'; end if;
@@ -355,6 +387,44 @@ begin
   delete from auth.users where id = (select auth_id from public.profiles where id = p_usuario);
 end $$;
 
+-- Limitado a 100 por hora para ninguém encher o banco
+create function public.registrar_erro(p_texto text, p_tela text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(trim(p_texto), '') = '' then return; end if;
+  if (select count(*) from private.erros where created_at > now() - interval '1 hour') >= 100 then return; end if;
+  insert into private.erros (texto, tela) values (left(p_texto, 300), left(coalesce(p_tela, ''), 40));
+end $$;
+
+-- Números dos gráficos do painel do Admin (últimos 14 dias, horário de Manaus)
+create function public.painel_sistema() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare v_hoje date := (now() at time zone 'America/Manaus')::date; v jsonb;
+begin
+  if not private.eh_admin() then raise exception 'Sem permissão.'; end if;
+  select jsonb_build_object(
+    'dias', (select jsonb_agg(jsonb_build_object(
+        'dia', d::date,
+        'vendas', (select coalesce(sum(total), 0) from public.orders where payment_confirmed and status <> 'Cancelado'
+                   and (created_at at time zone 'America/Manaus')::date = d::date),
+        'pedidos', (select count(*) from public.orders where (created_at at time zone 'America/Manaus')::date = d::date),
+        'vencidos', (select count(*) from public.orders where cancelado_por_prazo
+                     and (created_at at time zone 'America/Manaus')::date = d::date),
+        'cadastros', (select count(*) from public.profiles where (created_at at time zone 'America/Manaus')::date = d::date),
+        'erros', (select count(*) from private.erros where (created_at at time zone 'America/Manaus')::date = d::date)
+      ) order by d) from generate_series(v_hoje - 13, v_hoje, interval '1 day') d),
+    'status', (select coalesce(jsonb_object_agg(status, n), '{}') from (select status, count(*) n from public.orders group by 1) x),
+    'bancoBytes', pg_database_size(current_database()),
+    'usuarios', (select count(*) from public.profiles),
+    'acessosHoje', (select count(*) from auth.users where (last_sign_in_at at time zone 'America/Manaus')::date = v_hoje),
+    'rotinaEm', (select max(start_time) from cron.job_run_details r join cron.job j using (jobid)
+                 where j.jobname = 'aiq-cancelar-vencidos' and r.status = 'succeeded'),
+    'ultimosErros', (select coalesce(jsonb_agg(jsonb_build_object('texto', texto, 'tela', tela, 'em', created_at) order by created_at desc), '[]')
+                     from (select * from private.erros order by created_at desc limit 5) e)
+  ) into v;
+  return v;
+end $$;
+
 -- 4. PERMISSÕES: tudo fechado; abre só o necessário
 alter table public.profiles enable row level security;
 alter table public.products enable row level security;
@@ -363,7 +433,10 @@ alter table public.messages enable row level security;
 alter table public.coupons enable row level security;
 alter table public.store_rules enable row level security;
 
+alter table private.erros enable row level security;
+
 revoke all on all tables in schema public from anon, authenticated;
+revoke all on all tables in schema private from public, anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
 revoke all on all functions in schema private from public, anon, authenticated;
 
@@ -377,7 +450,8 @@ grant execute on function
   public.cotar_pedido(jsonb,text,text,text), public.validar_cupom(text),
   public.criar_pedido(jsonb,text,text,jsonb,numeric), public.mudar_status(bigint,text),
   public.confirmar_pagamento(bigint), public.enviar_mensagem(bigint,text), public.marcar_lidas(bigint),
-  public.definir_papel(bigint,text), public.remover_usuario(bigint) to authenticated;
+  public.definir_papel(bigint,text), public.remover_usuario(bigint), public.painel_sistema() to authenticated;
+grant execute on function public.registrar_erro(text,text) to anon, authenticated;
 
 create policy "ver produtos" on public.products for select to anon, authenticated
   using (active or (select private.eh_equipe()));
@@ -395,3 +469,10 @@ create policy "ver pedidos" on public.orders for select to authenticated
 create policy "ver mensagens" on public.messages for select to authenticated
   using ((select private.eh_equipe()) or order_id in
     (select id from public.orders where user_id = (select private.meu_id())));
+
+-- 5. ROTINAS AUTOMÁTICAS
+create extension if not exists pg_cron;
+select cron.schedule('aiq-cancelar-vencidos', '30 seconds', 'select private.cancelar_vencidos()');
+select cron.schedule('aiq-limpeza', '0 8 * * *',
+  $$delete from cron.job_run_details where end_time < now() - interval '1 day';
+    delete from private.erros where created_at < now() - interval '30 days'$$);

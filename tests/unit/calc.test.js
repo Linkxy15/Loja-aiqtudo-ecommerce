@@ -208,3 +208,20 @@ test('mascaraTelefone formata enquanto a pessoa digita', () => {
   assert.strictEqual(Calc.mascaraTelefone('9233334444'), '(92) 3333-4444');
   assert.strictEqual(Calc.mascaraTelefone('+55 92 98888-7777'), '(92) 98888-7777');
 });
+
+test('porDia agrupa por dia e não conta cancelado nem não pago como venda', () => {
+  const hoje = new Date(2026, 11, 23, 12);
+  const p = (dia, extra) => ({ date: new Date(2026, 11, dia, 10), total: 10.1, status: 'Entregue', paymentConfirmed: true, ...extra });
+  const r = Calc.porDia(
+    [p(23), p(23), p(23, { status: 'Cancelado', canceladoPorPrazo: true, paymentConfirmed: false }), p(22, { paymentConfirmed: false }), p(1)],
+    [{ createdAt: new Date(2026, 11, 10, 9) }, {}],
+    14,
+    hoje,
+  );
+  assert.equal(r.dias.length, 14);
+  assert.equal(r.dias[0].dia, '2026-12-10');
+  assert.deepEqual(r.dias[13], { dia: '2026-12-23', vendas: 20.2, pedidos: 3, vencidos: 1, cadastros: 0, erros: 0 });
+  assert.equal(r.dias[12].vendas, 0);
+  assert.equal(r.dias[0].cadastros, 1);
+  assert.deepEqual(r.status, { Entregue: 4, Cancelado: 1 });
+});

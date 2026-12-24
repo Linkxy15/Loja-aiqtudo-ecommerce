@@ -162,6 +162,37 @@ const Calc = {
       },
     };
   },
+
+  // Números por dia dos últimos `n` dias (modo local; na nuvem é painel_sistema no banco)
+  porDia(pedidos, usuarios, n = 14, hoje = new Date()) {
+    const chave = (d) => {
+      const x = new Date(d);
+      return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    };
+    const dias = Array.from({ length: n }, (_, i) => ({
+      dia: chave(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - (n - 1 - i))),
+      vendas: 0,
+      pedidos: 0,
+      vencidos: 0,
+      cadastros: 0,
+      erros: 0,
+    }));
+    const doDia = (d) => dias.find((x) => x.dia === chave(d));
+    const status = {};
+    for (const o of pedidos) {
+      status[o.status] = (status[o.status] || 0) + 1;
+      const x = doDia(o.date);
+      if (!x) continue;
+      x.pedidos++;
+      if (o.canceladoPorPrazo) x.vencidos++;
+      if (o.paymentConfirmed && o.status !== 'Cancelado') x.vendas = this.arred(x.vendas + (o.total || 0));
+    }
+    for (const u of usuarios) {
+      const x = u.createdAt && doDia(u.createdAt);
+      if (x) x.cadastros++;
+    }
+    return { dias, status };
+  },
 };
 
 if (typeof module !== 'undefined') module.exports = Calc; // permite testar em Node

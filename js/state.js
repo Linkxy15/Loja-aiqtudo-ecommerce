@@ -9,7 +9,8 @@ let G = {
   view: '',
   cartStep: 1,
   funcTab: 'produtos',
-  adminTab: 'dashboard',
+  adminTab: null, // definida ao abrir o painel, conforme o acesso
+  novaSenha: false,
   lojaFilter: 'Todos',
   lojaSearch: '',
   delivery: { tipo: 'entrega', endereco: {}, pagamento: 'debito' },

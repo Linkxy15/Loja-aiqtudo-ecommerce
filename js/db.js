@@ -59,8 +59,16 @@ const SB = {
         access_token: s.access_token,
         refresh_token: s.refresh_token,
         expires_at: Number(s.expires_at) || Math.floor(Date.now() / 1000) + Number(s.expires_in || 3600),
+        // Diferença entre o relógio deste aparelho e o do servidor, para o prazo do PIX
+        atraso:
+          s.expires_at && s.expires_in
+            ? Date.now() - (Number(s.expires_at) - Number(s.expires_in)) * 1000
+            : 0,
       }),
     );
+  },
+  agora() {
+    return Date.now() - (this.sessao()?.atraso || 0);
   },
   _renovando: null,
   // Token válido da pessoa logada; renova quando está para vencer. Visitante: null
@@ -177,13 +185,14 @@ const DB = {
   },
 
   // Contas de demonstração só existem no modo local (navegador). Com o Supabase ligado NÃO se
-  // criam contas com senha conhecida: o primeiro acesso cria o Diretor (veja auth.js).
+  // criam contas com senha conhecida: veja o início de SUPABASE_SETUP.sql.
   async _seed() {
     if (SB.ok()) return;
     const us = await this._all('users');
     const demo = [
-      ['Diretor AiqTudo', 'diretor@aiqtudo.com', 'diretor123', 'admin'],
-      ['Gerente AiqTudo', 'gerente@aiqtudo.com', 'gerente123', 'funcionario'],
+      ['Admin AiqTudo', 'admin@aiqtudo.com', 'admin123', 'admin'],
+      ['Diretor AiqTudo', 'diretor@aiqtudo.com', 'diretor123', 'diretor'],
+      ['Funcionário AiqTudo', 'funcionario@aiqtudo.com', 'funcionario123', 'funcionario'],
       ['Cliente Teste', 'cliente@aiqtudo.com', 'cliente123', 'cliente'],
     ];
     for (const [name, email, senha, role] of demo) {
@@ -204,6 +213,10 @@ const DB = {
     if (h.get('access_token')) {
       SB.guardarSessao(Object.fromEntries(h));
       history.replaceState(null, '', location.pathname);
+      G.novaSenha = h.get('type') === 'recovery'; // voltou do link "Esqueci minha senha"
+    } else if (h.get('error')) {
+      history.replaceState(null, '', location.pathname);
+      toast('Este link expirou ou já foi usado. Peça um novo.', 'warn', 6000);
     }
     return this.eu();
   },
@@ -275,6 +288,8 @@ const DB = {
       endereco: typeof o.endereco === 'string' ? JSON.parse(o.endereco) : o.endereco || {},
       status: o.status || 'Confirmado',
       paymentConfirmed: o.payment_confirmed || false,
+      expiraEm: o.expira_em || '',
+      canceladoPorPrazo: !!o.cancelado_por_prazo,
       date: o.created_at,
     };
   },
@@ -366,6 +381,19 @@ const DB = {
       throw msgs[e.codigo] ? erroLoja(msgs[e.codigo]) : e;
     }
   },
+  async pedirNovaSenha(email) {
+    const volta = encodeURIComponent(location.origin + location.pathname);
+    try {
+      await SB._fetch(`/auth/v1/recover?redirect_to=${volta}`, 'POST', { email });
+    } catch (e) {
+      const msgs = {
+        over_email_send_rate_limit: 'Muitos pedidos em pouco tempo. Tente de novo mais tarde.',
+        email_address_not_authorized: 'O envio de e-mails da loja ainda não foi configurado.',
+        validation_failed: 'E-mail inválido.',
+      };
+      throw msgs[e.codigo] ? erroLoja(msgs[e.codigo]) : e;
+    }
+  },
   async cadastrar(d) {
     const s = await this._signup(d);
     if (!s.access_token) return { confirmar: true };
@@ -379,7 +407,7 @@ const DB = {
         .trim()
         .toLowerCase(),
     };
-    // Modo nuvem: só o Diretor chega aqui (painel). A sessão dele não muda.
+    // Modo nuvem: só o Admin chega aqui (painel). A sessão dele não muda.
     if (SB.ok()) {
       const s = await this._signup(d);
       const r = await SB.sel('profiles', `auth_id=eq.${(s.user || s).id}`);
@@ -611,6 +639,25 @@ const DB = {
       if (!m.readBy) m.readBy = [];
       if (!m.readBy.includes(userId)) m.readBy.push(userId);
       await this._put('messages', m);
+    }
+  },
+
+  // ================================================================
+  //  SISTEMA (painel do Admin)
+  // ================================================================
+  async painelSistema() {
+    if (SB.ok()) return SB.rpc('painel_sistema', {});
+    const [pedidos, usuarios] = await Promise.all([this.getAllOrders(), this.getAllUsers()]);
+    return { ...Calc.porDia(pedidos, usuarios), usuarios: usuarios.length, ultimosErros: [] };
+  },
+  // Guarda um erro do site para o Admin ver. Nunca atrapalha quem está comprando
+  _erros: 0,
+  async registrarErro(texto) {
+    if (!SB.ok() || this._erros++ >= 5) return;
+    try {
+      await SB.rpc('registrar_erro', { p_texto: String(texto), p_tela: G.view || '' });
+    } catch (e) {
+      // sem conexão: não há o que fazer
     }
   },
 

@@ -10,11 +10,11 @@ O **AiqTudo** é uma plataforma de e-commerce moderna e elegante, desenvolvida p
 * **Regras de Atacado:** Transição automática de preços (Varejo -> Atacado) ao atingir a quantidade mínima de peças (configurável).
 * **Cálculo de Frete Inteligente:** Integração com a API **ViaCEP** para cálculo dinâmico baseado na localização do cliente.
 * **Checkout Otimizado:** Processo de compra em etapas, com suporte a cupons de desconto.
-* **Pagamento via PIX:** Geração de dados de pagamento diretamente na plataforma.
+* **Pagamento via PIX:** QR Code gerado na própria página. Sem confirmação em 10 minutos, o pedido é cancelado e as peças voltam ao estoque.
 * **Acompanhamento de Pedidos:** Painel do cliente para ver histórico e status das compras.
 
 ###  Gestão Administrativa
-* **Controle de Acesso (RBAC):** Níveis diferenciados para Administradores, Funcionários e Clientes.
+* **Controle de Acesso (RBAC):** Admin (tudo, incluindo usuários e gráficos do sistema), Diretor (painel da loja), Funcionário (produtos e pedidos) e Cliente.
 * **Painel de Dashboards:** Métricas de vendas, KPIs e monitoramento de estoque.
 * **Gestão de Produtos:** Interface completa para cadastro, edição e controle de estoque com suporte a imagens.
 * **Central de Pedidos:** Gestão de status de pedidos e chat interno para atendimento.
@@ -40,6 +40,7 @@ js/calc.js            Cálculos do carrinho (modo local)
 js/db.js              Acesso aos dados: Supabase ou banco local do navegador
 js/auth.js, core.js   Login e navegação
 js/views/             Uma tela por arquivo
+js/vendor/            Bibliotecas de terceiros (QR Code, licença MIT)
 tests/                Testes unitários e no navegador
 SUPABASE_SETUP.sql    Tabelas, permissões e funções do banco
 SEGURANCA.md          Como a loja é protegida e o que falta para vender
@@ -60,7 +61,7 @@ Com `SUPABASE_URL` vazio em `js/config.js`, a loja roda no modo local, com conta
 ##  Banco de dados
 
 Em um projeto Supabase vazio, execute `SUPABASE_SETUP.sql` no SQL Editor e coloque a URL e a chave
-**publicável** em `js/config.js`. O início do arquivo SQL explica como criar o primeiro Diretor.
+**publicável** em `js/config.js`. O início do arquivo SQL explica como criar o primeiro Admin.
 
 ---
 Desenvolvido por **João Vitor de Sousa Pereira**.

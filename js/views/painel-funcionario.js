@@ -32,6 +32,12 @@ async function setFuncTab(tab) {
   }
   await renderFuncBody();
 }
+// A equipe tem 10 minutos para confirmar o PIX: a lista de pedidos se atualiza sozinha
+setInterval(() => {
+  if (!DB.isCloud() || document.hidden || G.view !== 'funcionario' || G.funcTab !== 'pedidos') return;
+  if (document.querySelector('.modal-overlay') || document.activeElement?.tagName === 'SELECT') return;
+  renderFuncBody().catch(() => {}); // sem internet: tenta de novo na próxima
+}, 20000);
 async function renderFuncBody() {
   const el = document.getElementById('func-body');
   if (!el) return;
@@ -62,6 +68,8 @@ async function renderFuncBody() {
         </div>
         <div class="order-items">${(o.items || []).map((i) => `<span class="item-pill">${esc(i.product.name)}${i.size ? ` (${esc(i.size)})` : ''} ×${i.qty}</span>`).join('')}</div>
         ${entregaHTML(o)}
+        ${prazoHTML(o)}
+        ${o.canceladoPorPrazo ? '<p class="prazo">Cancelado por falta de pagamento no prazo.</p>' : ''}
         <div class="order-footer">
           <select class="status-select" onchange="updStatus(${o.id},this.value)">${['Aguardando pagamento', 'Confirmado', 'Em separação', 'Enviado', 'Entregue', 'Cancelado'].map((s) => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
           ${!o.paymentConfirmed && o.status !== 'Cancelado' ? `<button class="btn btn-primary btn-xs" onclick="confirmarPagamento(${o.id})"><svg class=ic><use href=#i-check></use></svg> Confirmar pagamento</button>` : ''}

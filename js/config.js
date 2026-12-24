@@ -69,7 +69,8 @@ const STORE_CONFIG = {
 };
 
 // ----------------------------------------------------------------
-//   CUPONS DE DESCONTO
+//   CUPONS DE DEMONSTRAÇÃO (só no modo local)
+//   Este arquivo é público: os cupons de verdade ficam só na tabela "coupons" do Supabase
 //   Edite aqui para criar, remover ou alterar cupons
 //  Os cupons NÃO são exibidos para os clientes automaticamente
 //  Apenas quem tiver o código pode usá-lo

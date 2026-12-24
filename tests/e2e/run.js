@@ -1,35 +1,9 @@
 // Teste de ponta a ponta no navegador (Playwright + servidor estático).
 // Uso: npm run test:e2e
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
 const { chromium } = require('playwright');
+const servidor = require('./servidor');
 
-const ROOT = path.join(__dirname, '..', '..');
-const MIME = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-};
-const server = http.createServer((req, res) => {
-  let f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
-  if (f.endsWith(path.sep)) f = path.join(f, 'index.html');
-  fs.readFile(f, (e, data) => {
-    if (e) {
-      res.writeHead(404);
-      return res.end();
-    }
-    // Os testes usam sempre o banco local do navegador, nunca o Supabase real
-    if (path.basename(f) === 'config.js') {
-      data = String(data).replace(/const SUPABASE_URL = '[^']*'/, "const SUPABASE_URL = ''");
-    }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
-    res.end(data);
-  });
-});
-
+const server = servidor(''); // sempre o banco local do navegador, nunca o Supabase real
 let falhas = 0;
 const ok = (cond, msg) => {
   console.log(`${cond ? 'OK  ' : 'FALHA'} ${msg}`);
@@ -184,7 +158,7 @@ const ok = (cond, msg) => {
     return DB.saveCart(G.cart);
   });
   await page.evaluate(async () => {
-    G.user = await DB.findUserByEmail('  GERENTE@aiqtudo.com ');
+    G.user = await DB.findUserByEmail('  FUNCIONARIO@aiqtudo.com ');
     G.delivery = { tipo: 'retirada', endereco: {}, pagamento: 'pix' };
     await finalizarPedido(false);
   });
@@ -249,7 +223,7 @@ const ok = (cond, msg) => {
     await addCart(pid); // 2 de P (limite)
     const okDois = G.cart[0].qty;
     const r3 = await addCart(pid); // passa do limite de P
-    G.user = await DB.findUserByEmail('gerente@aiqtudo.com');
+    G.user = await DB.findUserByEmail('funcionario@aiqtudo.com');
     G.delivery = { tipo: 'retirada', endereco: {}, pagamento: 'pix' };
     await finalizarPedido(false);
     const aposVenda = (await DB.getAllProducts()).find((x) => x.id === pid);

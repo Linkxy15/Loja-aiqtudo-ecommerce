@@ -1,5 +1,5 @@
 // ================================================================
-//  DETALHES DO PEDIDO — usado pela equipe, pelo Diretor e pela cliente
+//  DETALHES DO PEDIDO — usado pela equipe, pela gestão e pela cliente
 // ================================================================
 
 // Endereço em linhas de texto, pulando o que não foi preenchido

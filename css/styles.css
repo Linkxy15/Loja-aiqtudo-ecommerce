@@ -1161,3 +1161,31 @@ td.actions-cell .btn{margin-right:.3rem}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* ── Mostrar senha ── */
+.campo-senha{position:relative}
+.campo-senha input{padding-right:3rem}
+.btn-olho{position:absolute;right:.35rem;top:50%;transform:translateY(-50%);width:2.4rem;height:2.4rem;display:grid;place-items:center;border:none;background:none;color:var(--muted);cursor:pointer;border-radius:var(--r-pill)}
+.btn-olho:hover,.btn-olho.aberto{color:var(--rose)}
+.btn-olho.aberto::after{content:'';position:absolute;width:1.5rem;height:2px;background:currentColor;transform:rotate(-45deg);border-radius:2px}
+
+/* ── Prazo do PIX ── */
+.prazo{font-size:.88rem;color:var(--warn);margin:.5rem 0;font-variant-numeric:tabular-nums}
+.pix-box.vencido>:not(.prazo){display:none}
+.qr-frame svg{display:block;width:200px;height:200px}
+.role-badge.blue{background:rgba(47,74,122,.1);color:var(--info)}
+
+/* ── Gráficos do painel do Admin ── */
+.graf-grade{display:flex;flex-wrap:wrap;gap:1.25rem}
+.graf-grade>*{flex:1 1 340px;min-width:0}
+.graf-total{font-size:1.5rem;font-weight:500;font-variant-numeric:tabular-nums;margin-bottom:.75rem}
+.graf-total small{font-size:.8rem;font-weight:400;color:var(--muted)}
+.graf-colunas{display:flex;height:110px;border-bottom:1px solid var(--border2)}
+.graf-col{flex:1;display:flex;align-items:flex-end;padding:0 1px;position:relative}
+.graf-col span{display:block;width:100%;max-width:24px;margin:0 auto;background:var(--rose);border-radius:4px 4px 0 0}
+.graf-col:hover{background:rgba(122,29,58,.07)}
+.graf-col:hover::after{content:attr(data-dica);position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--charcoal);color:var(--cream);font-size:.78rem;padding:.25rem .6rem;border-radius:var(--r-xs);white-space:nowrap;z-index:5;pointer-events:none}
+.graf-col:nth-child(-n+3):hover::after{left:0;transform:none}
+.graf-col:nth-last-child(-n+3):hover::after{left:auto;right:0;transform:none}
+.graf-eixo{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted);margin-top:.35rem}
+details.card>summary{cursor:pointer}

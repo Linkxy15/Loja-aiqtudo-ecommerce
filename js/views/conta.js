@@ -19,7 +19,7 @@ async function renderPerfil() {
         <h3 class="serif" style="margin-top:.75rem">${esc(u.name)}</h3>
         <p class="text-muted" style="font-size:.85rem">${esc(u.email)}</p>
         ${u.phone ? `<p class="text-muted" style="font-size:.82rem"><svg class=ic><use href=#i-phone></use></svg> ${esc(Calc.telefone(u.phone) ? Calc.mascaraTelefone(u.phone) : u.phone)}</p>` : ''}
-        <span class="role-badge ${u.role === 'admin' ? 'rose' : u.role === 'funcionario' ? 'warn' : 'green'}">${u.role === 'admin' ? '<svg class=ic><use href=#i-crown></use></svg> Diretor' : u.role === 'funcionario' ? '<svg class=ic><use href=#i-badge></use></svg> Funcionário' : '<svg class=ic><use href=#i-bag></use></svg> Cliente'}</span>
+        ${papelHTML(u.role)}
         <div style="margin-top:1.25rem;display:flex;flex-direction:column;gap:.5rem">
           <button class="btn btn-primary btn-block btn-sm" onclick="openEditProfile()"><svg class=ic><use href=#i-edit></use></svg> Editar Perfil</button>
           <button class="btn btn-secondary btn-block btn-sm" onclick="openChangePass()"><svg class=ic><use href=#i-key></use></svg> Alterar Senha</button>
@@ -29,7 +29,7 @@ async function renderPerfil() {
         <p class="section-label">Estatísticas</p>
         <div class="profile-stat"><span>Pedidos ativos</span><strong>${activeOrders.length}</strong></div>
         <div class="profile-stat"><span>Pedidos concluídos</span><strong>${doneOrders.length}</strong></div>
-        <div class="profile-stat"><span>Total gasto</span><strong>${fmt(allOrders.reduce((s, o) => s + (o.total || 0), 0))}</strong></div>
+        <div class="profile-stat"><span>Total gasto</span><strong>${fmt(allOrders.filter((o) => o.status !== 'Cancelado').reduce((s, o) => s + (o.total || 0), 0))}</strong></div>
         <div class="profile-stat"><span>Atacado</span><strong>${allOrders.filter((o) => o.isWholesale).length} pedidos</strong></div>
       </div></div>
       ${DB.isCloud() ? '<div class="card mt-1"><div class="card-body"><p class="section-label">Banco de Dados</p><div class="sync-pill on" style="margin-top:.25rem"><div class="sync-dot-sm"></div><span style="font-size:.8rem">Supabase ativo <svg class=ic><use href=#i-check></use></svg></span></div><p class="text-muted" style="font-size:.78rem;margin-top:.4rem">Dados sincronizados em tempo real entre todos os navegadores.</p></div></div>' : ''}
@@ -68,11 +68,13 @@ function orderCard(o, faded = false) {
       <div style="text-align:right"><p style="font-weight:700;font-size:1rem">${fmt(o.total || 0)}</p><span class="order-status ${DONE_STATUS.includes(o.status) ? 'done' : ''}">${o.status}</span></div>
     </div>
     <div class="order-items">${(o.items || []).map((i) => `<span class="item-pill">${esc(i.product.name)}${i.size ? ` (${esc(i.size)})` : ''} ×${i.qty}</span>`).join('')}</div>
+    ${prazoHTML(o)}
+    ${o.canceladoPorPrazo ? '<p class="prazo">Cancelado porque o pagamento não foi confirmado no prazo.</p>' : ''}
     <div class="order-footer">
       ${o.isWholesale ? '<span class="chip rose"><svg class=ic><use href=#i-tag></use></svg> Atacado</span>' : '<span class="chip green"><svg class=ic><use href=#i-bag></use></svg> Varejo</span>'}
       <span class="chip gray">${o.entrega === 'retirada' ? '<svg class=ic><use href=#i-store></use></svg> Retirada' : '<svg class=ic><use href=#i-truck></use></svg> Entrega'}</span>
       ${o.paymentConfirmed ? '<span class="chip green"><svg class=ic><use href=#i-check></use></svg> Pago</span>' : '<span class="chip warn"><svg class=ic><use href=#i-clock></use></svg> Pagamento</span>'}
-      ${!o.paymentConfirmed && o.pagamento === 'pix' && o.status === 'Aguardando pagamento' ? `<button class="btn btn-primary btn-xs" onclick="abrirPix(${Number(o.total)})">Pagar com PIX</button>` : ''}
+      ${!o.paymentConfirmed && o.pagamento === 'pix' && o.status === 'Aguardando pagamento' ? `<button class="btn btn-primary btn-xs" onclick="abrirPix(${o.id})">Pagar com PIX</button>` : ''}
       <button class="btn btn-secondary btn-xs" onclick="verPedido(${o.id})">Ver detalhes</button>
       ${!DONE_STATUS.includes(o.status) ? `<button class="btn btn-secondary btn-xs" onclick="openChat(${o.id})"><svg class=ic><use href=#i-chat></use></svg> Chat</button>` : `<button class="btn btn-ghost btn-xs" onclick="openChat(${o.id})"><svg class=ic><use href=#i-chat></use></svg> Ver conversa</button>`}
     </div>
@@ -144,9 +146,9 @@ async function saveProfile() {
 function openChangePass() {
   modal(`<div class="modal-header"><h3><svg class=ic><use href=#i-key></use></svg> Alterar Senha</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
   <div class="modal-body">
-    <div class="form-group"><label>Senha Atual</label><input id="cp-o" type="password" placeholder="Sua senha atual"/></div>
-    <div class="form-group"><label>Nova Senha</label><input id="cp-n" type="password" placeholder="Mínimo 8, com letras e números"/></div>
-    <div class="form-group"><label>Confirmar</label><input id="cp-c" type="password" placeholder="Repita a nova senha"/></div>
+    <div class="form-group"><label>Senha Atual</label>${senhaHTML('cp-o', 'Sua senha atual', 'current-password')}</div>
+    <div class="form-group"><label>Nova Senha</label>${senhaHTML('cp-n', 'Mínimo 8, com letras e números')}</div>
+    <div class="form-group"><label>Confirmar</label>${senhaHTML('cp-c', 'Repita a nova senha')}</div>
     <p class="error-msg hidden" id="cp-err"></p>
     <button class="btn btn-primary btn-block mt-1" onclick="changePass()"><svg class=ic><use href=#i-key></use></svg> Alterar</button>
   </div>`);
