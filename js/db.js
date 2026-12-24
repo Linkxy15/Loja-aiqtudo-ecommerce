@@ -112,6 +112,7 @@ const SB = {
 
 const DB = {
   _db: null,
+  produtosEm: 0, // quando os produtos foram lidos do banco pela última vez
 
   async init() {
     // Sempre abre IndexedDB para cart (local)
@@ -461,6 +462,7 @@ const DB = {
   async getAllProducts() {
     if (SB.ok()) {
       const r = await SB.sel('products', 'order=created_at.desc');
+      this.produtosEm = Date.now();
       return r.map((p) => this.np(p));
     }
     return this._all('products');

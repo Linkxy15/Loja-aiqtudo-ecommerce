@@ -33,10 +33,33 @@ function heroProgressoHTML() {
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`;
 }
 
-async function renderLoja() {
-  G.products = await DB.getAllProducts();
-  const { active, list } = produtosVisiveis();
+function categoriasHTML(active) {
   const cats = ['Todos', ...new Set(active.map((p) => p.category).filter(Boolean))];
+  return cats
+    .map(
+      (c) =>
+        `<button class="chip${c === G.lojaFilter ? ' active' : ''}" data-cat="${esc(c)}" onclick="lojaFilter(this.dataset.cat)">${esc(c)}</button>`,
+    )
+    .join('');
+}
+
+// Busca preço e estoque atuais com a loja já aberta; só mexe na tela se algo mudou
+async function atualizarProdutos() {
+  const antes = JSON.stringify(G.products);
+  const novos = await DB.getAllProducts();
+  if (JSON.stringify(novos) === antes) return;
+  G.products = novos;
+  const filtros = document.getElementById('filter-row');
+  if (!filtros) return;
+  filtros.innerHTML = categoriasHTML(produtosVisiveis().active);
+  atualizarGrade();
+}
+
+async function renderLoja() {
+  // Na nuvem, mostra na hora o que já foi carregado e confere no banco em seguida
+  if (!DB.isCloud() || !G.products.length) G.products = await DB.getAllProducts();
+  else if (Date.now() - DB.produtosEm > 5000) atualizarProdutos();
+  const { active, list } = produtosVisiveis();
   const WS = STORE_CONFIG.wholesaleMinItems;
 
   document.getElementById('app').innerHTML = `<div class="view">
@@ -66,7 +89,7 @@ async function renderLoja() {
 
   <!-- Filtros e busca -->
   <div class="loja-toolbar">
-    <div class="filter-row" id="filter-row">${cats.map((c) => `<button class="chip${c === G.lojaFilter ? ' active' : ''}" data-cat="${esc(c)}" onclick="lojaFilter(this.dataset.cat)">${esc(c)}</button>`).join('')}</div>
+    <div class="filter-row" id="filter-row">${categoriasHTML(active)}</div>
     <label class="search-box"><svg class=ic><use href=#i-search></use></svg><input id="loja-busca" type="text" value="${esc(G.lojaSearch)}" placeholder="Buscar produto…" oninput="buscarLoja(this.value)" autocomplete="off"/></label>
   </div>
 

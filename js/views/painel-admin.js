@@ -1,16 +1,17 @@
 // ================================================================
 //  VIEW: ADMIN — relatórios completos
 // ================================================================
+// Pedidos, produtos e usuários, lidos juntos e guardados para a próxima troca de aba
+async function carregarAdmin() {
+  G.adminDados = await Promise.all([DB.getAllOrders(), DB.getAllProducts(), DB.getAllUsers()]);
+  return G.adminDados;
+}
 async function renderAdmin() {
   const admin = G.user.role === 'admin';
   // Sistema e Usuários são só do Admin (o banco também recusa para os outros)
   if (!G.adminTab || (!admin && ['sistema', 'usuarios'].includes(G.adminTab)))
     G.adminTab = admin ? 'sistema' : 'dashboard';
-  const [orders, products, users] = await Promise.all([
-    DB.getAllOrders(),
-    DB.getAllProducts(),
-    DB.getAllUsers(),
-  ]);
+  const dados = await carregarAdmin();
   document.getElementById('app').innerHTML = `<div class="view">
   <div class="panel-header">
     <div><h2 class="serif">Painel do ${PAPEIS[G.user.role].nome}</h2><p class="text-muted">Olá, ${esc(G.user.name.split(' ')[0])}</p></div>
@@ -30,7 +31,7 @@ async function renderAdmin() {
   </div>
   <div id="admin-body" class="panel-in"></div>
   </div>`;
-  renderAdminBody(orders, products, users);
+  await renderAdminBody(...dados);
 }
 async function setAdminTab(tab) {
   G.adminTab = tab;
@@ -41,12 +42,12 @@ async function setAdminTab(tab) {
     void body.offsetWidth;
     body.classList.add('panel-in');
   }
-  const [orders, products, users] = await Promise.all([
-    DB.getAllOrders(),
-    DB.getAllProducts(),
-    DB.getAllUsers(),
-  ]);
-  renderAdminBody(orders, products, users);
+  // Mostra na hora os últimos dados e confere no banco em seguida
+  const antes = G.adminDados;
+  if (antes) await renderAdminBody(...antes);
+  const dados = await carregarAdmin();
+  if (G.adminTab !== tab || (antes && tab === 'sistema')) return;
+  if (JSON.stringify(dados) !== JSON.stringify(antes)) await renderAdminBody(...dados);
 }
 function renderAdminBody(orders, products, users) {
   const el = document.getElementById('admin-body');

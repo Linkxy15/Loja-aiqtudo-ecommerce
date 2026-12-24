@@ -71,7 +71,7 @@ Desenvolvido por **João Vitor de Sousa Pereira**.
 O site está em https://aiqtudo.pages.dev (Cloudflare Pages). Um push no GitHub **não** atualiza o site; para publicar, rode no Git Bash:
 
 ```bash
-rm -rf dist && mkdir dist && cp -r index.html css js LICENCA-icones.txt _headers dist/
+npm run build
 npx wrangler pages deploy dist --project-name aiqtudo --branch main
 ```
 

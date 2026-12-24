@@ -2,8 +2,8 @@
 //  VIEW: FUNCIONÁRIO
 // ================================================================
 async function renderFunc() {
-  G.products = await DB.getAllProducts();
-  const msgs = await DB.getAllMessages();
+  const [produtos, msgs] = await Promise.all([DB.getAllProducts(), DB.getAllMessages()]);
+  G.products = produtos;
   const unread = msgs.filter((m) => m.type !== 'system' && !m.readBy?.includes(G.user?.id)).length;
   document.getElementById('app').innerHTML = `<div class="view">
   <div class="panel-header">
@@ -46,7 +46,9 @@ async function renderFuncBody() {
   } else if (G.funcTab === 'novo') {
     el.innerHTML = prodFormHTML(null);
   } else if (G.funcTab === 'pedidos' || G.funcTab === 'concluidos') {
+    const aba = G.funcTab;
     const orders = await DB.getAllOrders();
+    if (G.funcTab !== aba) return; // trocou de aba enquanto carregava
     const list =
       G.funcTab === 'pedidos'
         ? orders.filter((o) => !DONE_STATUS.includes(o.status))
@@ -82,8 +84,8 @@ async function renderFuncBody() {
       }
     </div>`;
   } else if (G.funcTab === 'chat') {
-    const msgs = await DB.getAllMessages();
-    const orders = await DB.getAllOrders();
+    const [msgs, orders] = await Promise.all([DB.getAllMessages(), DB.getAllOrders()]);
+    if (G.funcTab !== 'chat') return; // trocou de aba enquanto carregava
     const orderMap = {};
     orders.forEach((o) => (orderMap[o.id] = o));
     const by = {};

@@ -6,9 +6,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     await DB.init();
     G.cart = await DB.getCart();
-    if (DB.isCloud()) G.user = await DB.restaurarSessao();
-    else G.user = JSON.parse(sessionStorage.getItem('aiq_u'));
-    G.products = await DB.getAllProducts();
+    // Os dois ao mesmo tempo: a loja abre sem esperar um para começar o outro
+    [G.user, G.products] = await Promise.all([
+      DB.isCloud() ? DB.restaurarSessao() : JSON.parse(sessionStorage.getItem('aiq_u')),
+      DB.getAllProducts(),
+    ]);
   } catch (e) {
     console.error(e);
     if (e.aiq) toast(esc(e.message), 'error', 6000);
@@ -48,10 +50,15 @@ function loaderOn(on) {
 // ================================================================
 //  ROUTER com transição fluida
 // ================================================================
-let _navBusy = false;
+let _navBusy = false,
+  _navProxima = null; // clique feito enquanto outra tela ainda abria
 async function navigate(view, opts = {}) {
-  if (_navBusy) return;
+  if (_navBusy) {
+    _navProxima = [view, opts];
+    return;
+  }
   _navBusy = true;
+  const app = document.getElementById('app');
   try {
     // Rota desconhecida (ex.: #qualquercoisa) volta para a loja em vez de tela em branco
     if (!['loja', 'carrinho', 'funcionario', 'admin', 'minhasconta', 'politica', 'contato'].includes(view))
@@ -64,16 +71,8 @@ async function navigate(view, opts = {}) {
     }
     G.view = view;
     if (!opts.silent) location.hash = view;
-    const app = document.getElementById('app');
-    // Fade out
-    app.style.transition = 'opacity .18s ease, transform .18s ease';
-    app.style.opacity = '0';
-    app.style.transform = 'translateY(6px)';
-    await delay(100);
-    app.innerHTML = '';
-    // Fade in
-    app.style.opacity = '1';
-    app.style.transform = 'translateY(0)';
+    // A tela atual continua visível até a nova ficar pronta (só esmaece se demorar)
+    app.classList.add('carregando');
     updateNav();
     updateBadge();
     const M = {
@@ -85,11 +84,20 @@ async function navigate(view, opts = {}) {
       politica: renderPolitica,
       contato: renderContato,
     };
-    if (M[view]) await M[view]();
-    // Render footer only on loja e nas páginas institucionais
-    if (['loja', 'politica', 'contato'].includes(view)) renderFooter();
+    await M[view]();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    // A loja desenha o próprio rodapé
+    if (['politica', 'contato'].includes(view)) renderFooter();
+  } catch (e) {
+    // Sem isso a tela anterior ficaria no lugar, como se o clique não tivesse funcionado
+    app.innerHTML = `<div class="view"><div class="empty-state"><h2>Não foi possível abrir esta página</h2><button class="btn btn-primary mt-2" onclick="navigate('${G.view}')">Tentar de novo</button></div></div>`;
+    throw e;
   } finally {
+    app.classList.remove('carregando');
     _navBusy = false;
+    const prox = _navProxima;
+    _navProxima = null;
+    if (prox && prox[0] !== G.view) navigate(...prox);
   }
 }
 window.addEventListener('hashchange', () => {
@@ -152,6 +160,7 @@ async function doLogout() {
   await DB.sair();
   G.user = null;
   G.adminTab = null;
+  G.adminDados = null;
   sessionStorage.removeItem('aiq_u');
   navigate('loja');
 }

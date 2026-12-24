@@ -5,6 +5,7 @@
   "description": "Loja virtual AiqTudo — moda feminina, atacado e varejo",
   "scripts": {
     "start": "python3 -m http.server 8000",
+    "build": "node scripts/build.js",
     "test": "node --test \"tests/unit/*.test.js\"",
     "test:e2e": "node tests/e2e/run.js && node tests/e2e/acessos.js"
   },

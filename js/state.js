@@ -10,6 +10,7 @@ let G = {
   cartStep: 1,
   funcTab: 'produtos',
   adminTab: null, // definida ao abrir o painel, conforme o acesso
+  adminDados: null, // últimos dados do painel, para trocar de aba na hora
   novaSenha: false,
   lojaFilter: 'Todos',
   lojaSearch: '',
