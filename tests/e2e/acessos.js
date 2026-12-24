@@ -114,12 +114,20 @@ async function nuvem(browser) {
     dias, status: { Entregue: 9, Cancelado: 3, 'Aguardando pagamento': 1 }, bancoBytes: 12e6, usuarios: 4, acessosHoje: 2,
     rotinaEm: new Date().toISOString(), ultimosErros: [{ texto: '<img src=x onerror=alert(1)>', tela: 'loja', em: new Date().toISOString() }],
   };
+  const produto = {
+    id: 3, name: 'Saia', category: 'Saias', price_retail: 80, price_wholesale: 50, stock: 4, sizes: '', size_stock: {}, active: false,
+    image_url: `${NUVEM}/storage/v1/object/public/produtos/antiga.webp`, image_data: '', created_at: new Date().toISOString(),
+  };
+  const falhar = { produto: false };
   const rotas = (r) => {
     const u = new URL(r.request().url());
-    chamadas.push({ url: u.pathname + u.search, metodo: r.request().method(), corpo: r.request().postData() });
+    chamadas.push({ url: u.pathname + u.search, metodo: r.request().method(), corpo: r.request().postData(), tipo: r.request().headers()['content-type'], bytes: r.request().postDataBuffer()?.length });
+    if (falhar.produto && r.request().method() === 'PATCH')
+      return r.fulfill({ status: 500, headers: { 'Access-Control-Allow-Origin': '*' }, body: '{}' });
     const corpos = {
       '/rest/v1/profiles': [{ id: 1, name: 'Ana', email: 'ana@x.com', role: 'admin', created_at: new Date().toISOString() }],
       '/rest/v1/orders': [pedido],
+      '/rest/v1/products': [produto],
       '/rest/v1/rpc/painel_sistema': sistema,
       '/auth/v1/recover': {},
       '/auth/v1/user': {},
@@ -169,6 +177,65 @@ async function nuvem(browser) {
   await page.setViewportSize({ width: 390, height: 800 });
   await foto(page, 'admin-celular');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'painel cabe no celular');
+
+  // Fotos: reduzidas no navegador e guardadas no Storage, nunca dentro do produto
+  const fotoGrande = Buffer.from(
+    await page.evaluate(() => {
+      const c = document.createElement('canvas');
+      [c.width, c.height] = [2400, 3000];
+      c.getContext('2d').fillRect(300, 300, 900, 900);
+      return c.toDataURL('image/png').split(',')[1];
+    }),
+    'base64',
+  );
+  const editar = async () => {
+    await page.evaluate(async () => {
+      document.querySelector('.modal-overlay')?.remove();
+      await delay(300);
+      openEditProd(3);
+    });
+    await page.setInputFiles('#img-fi', { name: 'f.png', mimeType: 'image/png', buffer: fotoGrande });
+    await page.waitForFunction(() => G.imgData instanceof Blob);
+    chamadas.length = 0;
+  };
+  const storage = (metodo) => chamadas.filter((c) => c.metodo === metodo && c.url.startsWith('/storage/v1/object/produtos/'));
+  await page.evaluate(() => navigate('funcionario'));
+  await editar();
+  const tam = await page.evaluate(async () => {
+    const b = await createImageBitmap(G.imgData);
+    return [b.width, b.height, G.imgData.type].join();
+  });
+  ok(tam === '800,1000,image/webp', `foto é reduzida e vira WebP (${tam})`);
+  await page.click('#pf-salvar');
+  await page.waitForFunction(() => !document.querySelector('.modal-overlay:not(.modal-saindo)'));
+  await page.waitForTimeout(200);
+  let envio = storage('POST')[0];
+  const salvo = JSON.parse(chamadas.find((c) => c.metodo === 'PATCH').corpo);
+  ok(envio?.tipo === 'image/webp' && envio.bytes > 0, 'foto vai para o Storage');
+  ok(salvo.image_data === '' && salvo.image_url.endsWith(envio.url.split('/').pop()), 'produto guarda só o endereço da foto');
+  ok(salvo.active === false, 'editar não reativa produto pausado');
+  ok(storage('DELETE')[0]?.url.endsWith('/antiga.webp') && !storage('DELETE')[0].tipo, 'foto trocada é apagada');
+  falhar.produto = true;
+  await editar();
+  await page.click('#pf-salvar');
+  await page.waitForFunction(() => !document.getElementById('pf-salvar').disabled);
+  await page.waitForTimeout(200);
+  envio = storage('POST')[0];
+  ok(storage('DELETE').map((c) => c.url).join() === envio.url, 'se o produto não salva, só a foto nova é apagada');
+  falhar.produto = false;
+  await page.evaluate(() => clearImg());
+  chamadas.length = 0;
+  await page.click('#pf-salvar');
+  await page.waitForFunction(() => !document.querySelector('.modal-overlay:not(.modal-saindo)'));
+  ok(JSON.parse(chamadas.find((c) => c.metodo === 'PATCH').corpo).image_url === '', 'Remover tira a foto do produto');
+  await page.evaluate(() => openEditProd(3));
+  await page.setInputFiles('#img-fi', { name: 'f.png', mimeType: 'image/png', buffer: Buffer.from('nada') });
+  await page.waitForFunction(() => /Não foi possível abrir/.test(document.getElementById('toast').innerText));
+  ok(await page.evaluate(() => !G.imgData), 'arquivo que não é foto é recusado');
+  await page.evaluate(async () => {
+    document.querySelector('.modal-overlay').remove();
+    await delay(300);
+  });
 
   await page.evaluate(() => navigate('minhasconta'));
   await page.evaluate(() => abrirPix(7));

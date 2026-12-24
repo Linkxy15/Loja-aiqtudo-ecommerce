@@ -21,7 +21,7 @@ const ok = (cond, msg) => {
   await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
 
   await page.goto(url);
-  await page.waitForFunction(() => typeof DB !== 'undefined' && DB._db);
+  await page.waitForFunction(() => typeof DB !== 'undefined' && DB._db && G.view && !_navBusy); // fim da abertura
   await page.evaluate(async () => {
     const base = { active: true, category: 'Vestidos', priceWholesale: 50, sizes: 'P, M' };
     await DB.saveProduct({ ...base, name: 'Vestido Azul', priceRetail: 100, stock: 5, description: 'azul' });

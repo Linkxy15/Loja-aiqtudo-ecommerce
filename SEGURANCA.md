@@ -11,6 +11,7 @@ Estado em dezembro de 2026, com o projeto Supabase novo.
 | Vender a mesma peça duas vezes | O estoque é travado e baixado junto com a criação do pedido. |
 | Marcar o próprio pedido como pago | Só a equipe confirma pagamento ou muda o status. |
 | Senhas | Ficam no Supabase Auth. O site nunca lê senha nem hash. |
+| Enviar arquivos indevidos | Só a equipe envia ou apaga fotos, em WebP ou JPG de até 1 MB. |
 | Loja sem Admin | O último Admin não pode ser rebaixado nem removido. |
 | Estoque preso por pedido não pago | O banco cancela sozinho após 10 minutos sem confirmação e devolve as peças. |
 
@@ -22,10 +23,8 @@ Com o Supabase ligado, valem as tabelas `coupons` e `store_rules`. Ao mudar o fr
 mínimo de atacado, altere também `js/config.js`, que alimenta os textos da tela.
 
 ## Falta antes de vender
-1. **Envio de e-mails:** configurar um SMTP próprio no Supabase, para as clientes confirmarem a conta e recuperarem a senha.
-2. **Endereço do site:** definir a Site URL no Supabase (Authentication > URL Configuration).
-3. **Recuperação de senha:** a tela já existe, mas só funciona depois dos itens 1 e 2.
-4. **Chave PIX:** confirmar em `js/config.js` que é a chave oficial da loja.
-5. **Cartão:** desligado no modo nuvem, pois era simulado. Exige uma operadora de pagamento.
-6. **Cupons:** os antigos foram desativados. Criar os novos só na tabela `coupons`, nunca no repositório.
-7. **Projeto Supabase antigo:** continua aberto. Apagar ao recuperar o acesso.
+1. **Envio de e-mails:** funciona com um Gmail. Com domínio próprio, trocar por um serviço de e-mails transacionais.
+2. **Chave PIX:** confirmar em `js/config.js` que é a chave oficial da loja.
+3. **Cartão:** desligado no modo nuvem, pois era simulado. Exige uma operadora de pagamento.
+4. **Cupons:** os antigos foram desativados. Criar os novos só na tabela `coupons`, nunca no repositório.
+5. **Projeto Supabase antigo:** continua aberto. Apagar ao recuperar o acesso.

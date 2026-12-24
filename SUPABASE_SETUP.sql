@@ -470,6 +470,16 @@ create policy "ver mensagens" on public.messages for select to authenticated
   using ((select private.eh_equipe()) or order_id in
     (select id from public.orders where user_id = (select private.meu_id())));
 
+-- Fotos dos produtos: qualquer pessoa vê pelo endereço; só a equipe envia, lista e apaga
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('produtos', 'produtos', true, 1048576, array['image/webp','image/jpeg']);
+create policy "equipe ve fotos" on storage.objects for select to authenticated
+  using (bucket_id = 'produtos' and (select private.eh_equipe()));
+create policy "equipe envia fotos" on storage.objects for insert to authenticated
+  with check (bucket_id = 'produtos' and (select private.eh_equipe()));
+create policy "equipe apaga fotos" on storage.objects for delete to authenticated
+  using (bucket_id = 'produtos' and (select private.eh_equipe()));
+
 -- 5. ROTINAS AUTOMÁTICAS
 create extension if not exists pg_cron;
 select cron.schedule('aiq-cancelar-vencidos', '30 seconds', 'select private.cancelar_vencidos()');

@@ -124,7 +124,7 @@ function prodCard(p) {
   const semEstoque = (p.stock || 0) === 0;
   return `<article class="product-card" onclick="openProductDetail(${p.id})">
     <div class="product-img-wrap">
-      ${img ? `<img class="product-img" src="${esc(img)}" alt="${esc(p.name)}" loading="lazy"/>` : `<div class="product-img product-img-ph"><svg class=ic><use href=#i-shirt></use></svg></div>`}
+      ${img ? `<img class="product-img" src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" decoding="async"/>` : `<div class="product-img product-img-ph"><svg class=ic><use href=#i-shirt></use></svg></div>`}
       ${(p.stock || 0) < 5 && (p.stock || 0) > 0 ? '<span class="stock-badge warn">Últimas unidades</span>' : ''}
       ${semEstoque ? '<span class="stock-badge out">Esgotado</span>' : ''}
     </div>

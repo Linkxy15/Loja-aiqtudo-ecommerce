@@ -42,8 +42,9 @@ async function renderFuncBody() {
   const el = document.getElementById('func-body');
   if (!el) return;
   if (G.funcTab === 'produtos') {
-    el.innerHTML = `<div class="table-card"><table class="data-table"><thead><tr><th>Produto</th><th>Cat.</th><th>Varejo</th><th>Atacado</th><th>Estoque</th><th>Vendas</th><th>Status</th><th>Ações</th></tr></thead><tbody>${G.products.length === 0 ? '<tr><td colspan="8" class="empty-cell">Nenhum produto. Clique em Novo Produto.</td></tr>' : G.products.map((p) => `<tr><td><div class="prod-name-cell"><div class="prod-thumb">${p.imageData || p.imageUrl ? `<img src="${p.imageData || p.imageUrl}"/>` : '<svg class=ic><use href=#i-shirt></use></svg>'}</div><span>${esc(p.name)}</span></div></td><td>${esc(p.category || '—')}</td><td>${fmt(p.priceRetail || 0)}</td><td>${fmt(p.priceWholesale || 0)}</td><td class="${(p.stock || 0) < 5 ? 'danger-text' : ''}">${p.stock || 0}</td><td>${p.salesCount || 0}</td><td><span class="status-dot ${p.active !== false ? 'on' : 'off'}">${p.active !== false ? 'Ativo' : 'Inativo'}</span></td><td class="actions-cell"><button class="btn btn-secondary btn-xs" onclick="openEditProd(${p.id})"><svg class=ic><use href=#i-edit></use></svg></button>${p.active !== false ? `<button class="btn btn-danger btn-xs" onclick="toggleProd(${p.id},false)">Pausar</button>` : `<button class="btn btn-secondary btn-xs" onclick="toggleProd(${p.id},true)">Ativar</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+    el.innerHTML = `<div class="table-card"><table class="data-table"><thead><tr><th>Produto</th><th>Cat.</th><th>Varejo</th><th>Atacado</th><th>Estoque</th><th>Vendas</th><th>Status</th><th>Ações</th></tr></thead><tbody>${G.products.length === 0 ? '<tr><td colspan="8" class="empty-cell">Nenhum produto. Clique em Novo Produto.</td></tr>' : G.products.map((p) => `<tr><td><div class="prod-name-cell"><div class="prod-thumb">${p.imageData || p.imageUrl ? `<img src="${esc(p.imageData || p.imageUrl)}" alt="" loading="lazy"/>` : '<svg class=ic><use href=#i-shirt></use></svg>'}</div><span>${esc(p.name)}</span></div></td><td>${esc(p.category || '—')}</td><td>${fmt(p.priceRetail || 0)}</td><td>${fmt(p.priceWholesale || 0)}</td><td class="${(p.stock || 0) < 5 ? 'danger-text' : ''}">${p.stock || 0}</td><td>${p.salesCount || 0}</td><td><span class="status-dot ${p.active !== false ? 'on' : 'off'}">${p.active !== false ? 'Ativo' : 'Inativo'}</span></td><td class="actions-cell"><button class="btn btn-secondary btn-xs" onclick="openEditProd(${p.id})"><svg class=ic><use href=#i-edit></use></svg></button>${p.active !== false ? `<button class="btn btn-danger btn-xs" onclick="toggleProd(${p.id},false)">Pausar</button>` : `<button class="btn btn-secondary btn-xs" onclick="toggleProd(${p.id},true)">Ativar</button>`}</td></tr>`).join('')}</tbody></table></div>`;
   } else if (G.funcTab === 'novo') {
+    G.imgData = null;
     el.innerHTML = prodFormHTML(null);
   } else if (G.funcTab === 'pedidos' || G.funcTab === 'concluidos') {
     const aba = G.funcTab;
@@ -163,7 +164,7 @@ async function updStatus(id, status) {
 
 function prodFormHTML(p) {
   p = p || {};
-  return `<div class="card"><div class="card-body"><h3 class="serif mb-2">${p.id ? 'Editar Produto' : 'Novo Produto'}</h3><div class="form-row"><div class="form-group"><label>Nome *</label><input id="pf-n" value="${esc(p.name || '')}" placeholder="Nome do produto"/></div><div class="form-group"><label>Categoria *</label><select id="pf-c">${['Vestidos', 'Blusas', 'Calças', 'Saias', 'Conjuntos', 'Blazers', 'Acessórios', 'Outros'].map((c) => `<option ${(p.category || '') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div><div class="form-group"><label>Descrição</label><textarea id="pf-d" rows="2">${esc(p.description || '')}</textarea></div><div class="form-row"><div class="form-group"><label>Preço Varejo (R$) *</label><input id="pf-r" type="number" step="0.01" value="${p.priceRetail || ''}" placeholder="0.00"/></div><div class="form-group"><label>Preço Atacado (R$) *</label><input id="pf-w" type="number" step="0.01" value="${p.priceWholesale || ''}" placeholder="0.00"/></div></div><div class="form-group"><label>Tamanhos</label><input id="pf-sz" value="${esc(p.sizes || '')}" placeholder="P, M, G, GG (deixe vazio se não houver tamanhos)" oninput="renderEstoqueForm()"/></div><div id="pf-estoque">${estoqueFormHTML(p.sizes || '', p)}</div><div class="form-group"><label>Imagem</label><div class="img-tabs"><button type="button" class="tab-btn-sm active" onclick="swImg('up',this)"><svg class=ic><use href=#i-upload></use></svg> Upload</button><button type="button" class="tab-btn-sm" onclick="swImg('url',this)"><svg class=ic><use href=#i-link></use></svg> URL</button><button type="button" class="tab-btn-sm" onclick="swImg('cam',this)"><svg class=ic><use href=#i-camera></use></svg> Câmera</button></div><div id="img-up"><div class="drop-zone" onclick="document.getElementById('img-fi').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event)"><div class="dz-icon"><svg class=ic><use href=#i-image></use></svg></div><p>Arraste ou clique para selecionar</p><p style="font-size:.74rem;color:var(--muted)">JPG, PNG, WEBP · máx 5MB</p><input id="img-fi" type="file" accept="image/*" style="display:none" onchange="handleFile(this)"/></div></div><div id="img-url" style="display:none"><input id="pf-iu" value="${esc(p.imageUrl || '')}" placeholder="https://…"/></div><div id="img-cam" style="display:none"><video id="cam-v" style="width:100%;border-radius:var(--radius);display:none" autoplay playsinline></video><canvas id="cam-c" style="display:none"></canvas><div style="display:flex;gap:.5rem;margin-top:.5rem"><button type="button" class="btn btn-secondary btn-sm" onclick="startCam()"><svg class=ic><use href=#i-camera></use></svg> Abrir câmera</button><button type="button" class="btn btn-primary btn-sm" id="snap-b" onclick="snapCam()" style="display:none"><svg class=ic><use href=#i-camera></use></svg> Capturar</button></div></div><div id="img-prev" style="${p.imageData || p.imageUrl ? '' : 'display:none'};margin-top:.75rem"><p style="font-size:.76rem;color:var(--muted);margin-bottom:.3rem">Preview:</p><div style="display:flex;align-items:center;gap:.75rem"><img id="img-pi" src="${esc(p.imageData || p.imageUrl || '')}" style="width:90px;height:90px;object-fit:cover;border-radius:var(--radius-sm);border:2px solid var(--border)"/><button type="button" onclick="clearImg()" class="btn btn-secondary btn-xs"><svg class=ic><use href=#i-x></use></svg> Remover</button></div></div></div><button class="btn btn-primary" onclick="saveProd(${p.id || 'null'})">${p.id ? '<svg class=ic><use href=#i-save></use></svg> Salvar' : '<svg class=ic><use href=#i-plus></use></svg> Criar Produto'}</button></div></div>`;
+  return `<div class="card"><div class="card-body"><h3 class="serif mb-2">${p.id ? 'Editar Produto' : 'Novo Produto'}</h3><div class="form-row"><div class="form-group"><label>Nome *</label><input id="pf-n" value="${esc(p.name || '')}" placeholder="Nome do produto"/></div><div class="form-group"><label>Categoria *</label><select id="pf-c">${['Vestidos', 'Blusas', 'Calças', 'Saias', 'Conjuntos', 'Blazers', 'Acessórios', 'Outros'].map((c) => `<option ${(p.category || '') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div></div><div class="form-group"><label>Descrição</label><textarea id="pf-d" rows="2">${esc(p.description || '')}</textarea></div><div class="form-row"><div class="form-group"><label>Preço Varejo (R$) *</label><input id="pf-r" type="number" step="0.01" value="${p.priceRetail || ''}" placeholder="0.00"/></div><div class="form-group"><label>Preço Atacado (R$) *</label><input id="pf-w" type="number" step="0.01" value="${p.priceWholesale || ''}" placeholder="0.00"/></div></div><div class="form-group"><label>Tamanhos</label><input id="pf-sz" value="${esc(p.sizes || '')}" placeholder="P, M, G, GG (deixe vazio se não houver tamanhos)" oninput="renderEstoqueForm()"/></div><div id="pf-estoque">${estoqueFormHTML(p.sizes || '', p)}</div><div class="form-group"><label>Imagem</label><div class="img-tabs"><button type="button" class="tab-btn-sm active" onclick="swImg('up',this)"><svg class=ic><use href=#i-upload></use></svg> Upload</button><button type="button" class="tab-btn-sm" onclick="swImg('url',this)"><svg class=ic><use href=#i-link></use></svg> URL</button><button type="button" class="tab-btn-sm" onclick="swImg('cam',this)"><svg class=ic><use href=#i-camera></use></svg> Câmera</button></div><div id="img-up"><div class="drop-zone" onclick="document.getElementById('img-fi').click()" ondragover="event.preventDefault()" ondrop="handleDrop(event)"><div class="dz-icon"><svg class=ic><use href=#i-image></use></svg></div><p>Arraste ou clique para selecionar</p><p style="font-size:.74rem;color:var(--muted)">JPG, PNG ou WEBP. A foto é reduzida sozinha.</p><input id="img-fi" type="file" accept="image/*" style="display:none" onchange="handleFile(this)"/></div></div><div id="img-url" style="display:none"><input id="pf-iu" value="${esc(p.imageUrl || '')}" placeholder="https://…" oninput="usarLink(this.value.trim())"/></div><div id="img-cam" style="display:none"><video id="cam-v" style="width:100%;border-radius:var(--radius);display:none" autoplay playsinline></video><canvas id="cam-c" style="display:none"></canvas><div style="display:flex;gap:.5rem;margin-top:.5rem"><button type="button" class="btn btn-secondary btn-sm" onclick="startCam()"><svg class=ic><use href=#i-camera></use></svg> Abrir câmera</button><button type="button" class="btn btn-primary btn-sm" id="snap-b" onclick="snapCam()" style="display:none"><svg class=ic><use href=#i-camera></use></svg> Capturar</button></div></div><div id="img-prev" style="${p.imageData || p.imageUrl ? '' : 'display:none'};margin-top:.75rem"><p style="font-size:.76rem;color:var(--muted);margin-bottom:.3rem">Preview:</p><div style="display:flex;align-items:center;gap:.75rem"><img id="img-pi" src="${esc(p.imageData || p.imageUrl || '')}" style="width:90px;height:90px;object-fit:cover;border-radius:var(--radius-sm);border:2px solid var(--border)"/><button type="button" onclick="clearImg()" class="btn btn-secondary btn-xs"><svg class=ic><use href=#i-x></use></svg> Remover</button></div></div></div><button class="btn btn-primary" id="pf-salvar" onclick="saveProd(${p.id || 'null'})">${p.id ? '<svg class=ic><use href=#i-save></use></svg> Salvar' : '<svg class=ic><use href=#i-plus></use></svg> Criar Produto'}</button></div></div>`;
 }
 
 // Campos de estoque: um por tamanho (se o produto tem tamanhos) ou um só (sem tamanhos).
@@ -209,38 +210,72 @@ function swImg(t, btn) {
   document.getElementById('img-cam').style.display = t === 'cam' ? '' : 'none';
   if (t !== 'cam') stopCamera();
 }
-function handleFile(inp) {
-  const f = inp.files[0];
-  if (!f) return;
-  if (f.size > 5 * 1024 * 1024) {
-    toast('Imagem muito grande (máx 5MB)', 'warn');
-    return;
+// Reduz a foto para no máximo 1000 px e converte para WebP (JPG onde o navegador não gera WebP)
+async function reduzirFoto(arquivo) {
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const escala = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * escala));
+    c.height = Math.max(1, Math.round(img.naturalHeight * escala));
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; // PNG transparente não vira fundo preto no JPG
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const gerar = (tipo) => new Promise((ok) => c.toBlob(ok, tipo, 0.82));
+    const webp = await gerar('image/webp');
+    return webp?.type === 'image/webp' ? webp : await gerar('image/jpeg');
+  } finally {
+    URL.revokeObjectURL(url);
   }
-  const r = new FileReader();
-  r.onload = (e) => setImgPrev(e.target.result);
-  r.readAsDataURL(f);
+}
+const lerDataURL = (blob) =>
+  new Promise((ok, erro) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result);
+    r.onerror = () => erro(r.error);
+    r.readAsDataURL(blob);
+  });
+async function escolherFoto(arquivo) {
+  let foto = null;
+  try {
+    foto = await reduzirFoto(arquivo);
+  } catch (e) {
+    // formato que o navegador não abre: cai no aviso abaixo
+  }
+  if (!foto) return toast('Não foi possível abrir esta foto. Use JPG, PNG ou WEBP.', 'warn');
+  G.imgData = foto;
+  mostrarPreview(await lerDataURL(foto));
+}
+function handleFile(inp) {
+  if (inp.files[0]) escolherFoto(inp.files[0]);
 }
 function handleDrop(ev) {
   ev.preventDefault();
   const f = ev.dataTransfer.files[0];
-  if (!f || !f.type.startsWith('image/')) return;
-  const r = new FileReader();
-  r.onload = (e) => setImgPrev(e.target.result);
-  r.readAsDataURL(f);
+  if (f?.type.startsWith('image/')) escolherFoto(f);
 }
-function setImgPrev(src) {
-  G.imgData = src;
+function usarLink(url) {
+  G.imgData = null;
+  mostrarPreview(url);
+}
+function mostrarPreview(src) {
   const p = document.getElementById('img-prev'),
     i = document.getElementById('img-pi');
-  if (p) p.style.display = '';
+  if (p) p.style.display = src ? '' : 'none';
   if (i) i.src = src;
 }
 function clearImg() {
   G.imgData = null;
   const p = document.getElementById('img-prev');
   if (p) p.style.display = 'none';
-  const f = document.getElementById('img-fi');
-  if (f) f.value = '';
+  for (const id of ['img-fi', 'pf-iu']) {
+    const campo = document.getElementById(id);
+    if (campo) campo.value = '';
+  }
 }
 async function startCam() {
   try {
@@ -260,7 +295,7 @@ function snapCam() {
   c.width = v.videoWidth;
   c.height = v.videoHeight;
   c.getContext('2d').drawImage(v, 0, 0);
-  setImgPrev(c.toDataURL('image/jpeg', 0.85));
+  c.toBlob((b) => b && escolherFoto(b), 'image/jpeg', 0.95);
   stopCamera();
 }
 function stopCamera() {
@@ -304,8 +339,9 @@ async function saveProd(id) {
     $$('.pf-st').forEach((i) => (sizeStock[i.dataset.tam] = Math.max(0, parseInt(i.value) || 0)));
     stock = Calc.somaEstoque(sizeStock);
   }
-  const imageData = G.imgData || null,
-    imageUrl = !imageData ? urlIn || null : null;
+  // G.imgData: foto nova (Blob), foto antiga guardada no próprio produto (texto) ou nada
+  const nova = G.imgData instanceof Blob ? G.imgData : null;
+  const antes = G.products.find((p) => p.id === id);
   const data = {
     name,
     category: cat,
@@ -315,16 +351,28 @@ async function saveProd(id) {
     stock,
     sizeStock,
     sizes,
-    imageData,
-    imageUrl,
+    imageData: nova ? '' : G.imgData || '',
+    imageUrl: nova || G.imgData ? '' : urlIn || '',
+    active: antes?.active !== false, // editar não reativa um produto pausado
   };
-  if (id !== 'null' && id) {
-    data.id = id;
+  if (id) data.id = id;
+  const btn = document.getElementById('pf-salvar');
+  btn.disabled = true; // o envio da foto demora: evita salvar duas vezes
+  try {
+    if (nova && DB.isCloud()) data.imageUrl = await SB.enviarFoto(nova);
+    else if (nova) data.imageData = await lerDataURL(nova);
     await DB.saveProduct(data);
+  } catch (e) {
+    btn.disabled = false;
+    if (nova && data.imageUrl) SB.apagarFoto(data.imageUrl).catch(() => {}); // não deixa foto sem dono
+    throw e;
+  }
+  // A foto trocada ou removida não é mais usada
+  if (DB.isCloud() && antes?.imageUrl !== data.imageUrl) SB.apagarFoto(antes?.imageUrl).catch(() => {});
+  if (id) {
     toast('Produto atualizado!', 'success');
     window._ov?.remove();
   } else {
-    await DB.saveProduct(data);
     toast('Produto criado!', 'success');
     G.funcTab = 'produtos';
   }

@@ -175,7 +175,7 @@ function renderAdminBody(orders, products, users) {
               .sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0))
               .map(
                 (p) =>
-                  `<tr><td><div class="prod-name-cell"><div class="prod-thumb">${p.imageData || p.imageUrl ? `<img src="${p.imageData || p.imageUrl}"/>` : '<svg class=ic><use href=#i-shirt></use></svg>'}</div><span>${esc(p.name)}</span></div></td><td>${esc(p.category || '—')}</td><td><strong>${p.salesCount || 0}</strong></td><td class="${(p.stock || 0) < 5 ? 'danger-text' : ''}">${p.stock || 0}</td><td>${fmt(p.priceRetail || 0)}</td><td>${fmt(p.priceWholesale || 0)}</td><td>${fmt((p.salesCount || 0) * (p.priceRetail || 0))}</td><td><span class="status-dot ${p.active !== false ? 'on' : 'off'}">${p.active !== false ? 'Ativo' : 'Inativo'}</span></td></tr>`,
+                  `<tr><td><div class="prod-name-cell"><div class="prod-thumb">${p.imageData || p.imageUrl ? `<img src="${esc(p.imageData || p.imageUrl)}" alt="" loading="lazy"/>` : '<svg class=ic><use href=#i-shirt></use></svg>'}</div><span>${esc(p.name)}</span></div></td><td>${esc(p.category || '—')}</td><td><strong>${p.salesCount || 0}</strong></td><td class="${(p.stock || 0) < 5 ? 'danger-text' : ''}">${p.stock || 0}</td><td>${fmt(p.priceRetail || 0)}</td><td>${fmt(p.priceWholesale || 0)}</td><td>${fmt((p.salesCount || 0) * (p.priceRetail || 0))}</td><td><span class="status-dot ${p.active !== false ? 'on' : 'off'}">${p.active !== false ? 'Ativo' : 'Inativo'}</span></td></tr>`,
               )
               .join('')
       }</tbody>

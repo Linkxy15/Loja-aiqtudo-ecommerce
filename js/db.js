@@ -18,15 +18,22 @@ const SB = {
     return !!(typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL && SUPABASE_ANON);
   },
   async _fetch(caminho, metodo, corpo, token) {
-    const headers = { 'Content-Type': 'application/json', apikey: SUPABASE_ANON };
+    const headers = { apikey: SUPABASE_ANON };
+    // Sem corpo não vai Content-Type: o Storage recusa JSON vazio
+    if (corpo !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
     if (caminho.startsWith('/rest/')) headers.Prefer = 'return=representation';
+    const arquivo = corpo instanceof Blob;
+    if (arquivo) {
+      headers['Content-Type'] = corpo.type;
+      headers['Cache-Control'] = 'max-age=31536000'; // cada foto tem nome único: pode ficar guardada
+    }
     let r;
     try {
       r = await fetch(SUPABASE_URL + caminho, {
         method: metodo,
         headers,
-        body: corpo === undefined ? undefined : JSON.stringify(corpo),
+        body: corpo === undefined || arquivo ? corpo : JSON.stringify(corpo),
       });
     } catch (e) {
       throw erroLoja('Sem conexão com a loja. Verifique a internet e tente de novo.', 'rede');
@@ -107,6 +114,20 @@ const SB = {
   },
   async rpc(nome, args) {
     return this._fetch(`/rest/v1/rpc/${nome}`, 'POST', args, await this.token());
+  },
+
+  // ---- Fotos dos produtos (Storage, bucket "produtos") ----
+  _fotos: '/storage/v1/object/public/produtos/',
+  async enviarFoto(blob) {
+    const nome = `${crypto.randomUUID()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+    await this._fetch(`/storage/v1/object/produtos/${nome}`, 'POST', blob, await this.token());
+    return SUPABASE_URL + this._fotos + nome;
+  },
+  // Só apaga fotos do nosso bucket; endereços de outros sites são ignorados
+  async apagarFoto(url) {
+    const base = SUPABASE_URL + this._fotos;
+    if (!url?.startsWith(base)) return;
+    await this._fetch(`/storage/v1/object/produtos/${url.slice(base.length)}`, 'DELETE', undefined, await this.token());
   },
 };
 
