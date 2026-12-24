@@ -17,7 +17,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   } finally {
     loaderOn(false);
   }
-  await navigate(location.hash.replace('#', '').split('?')[0] || 'loja');
+  const volta = new URLSearchParams(location.search);
+  if (volta.get('pedido')) await voltarDoPagamento(volta);
+  else await navigate(location.hash.replace('#', '').split('?')[0] || 'loja');
   if (G.novaSenha && G.user) openNovaSenha();
 });
 

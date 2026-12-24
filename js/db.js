@@ -144,6 +144,19 @@ const DB = {
   isCloud() {
     return SB.ok();
   },
+  // PIX e cartão pela página do Mercado Pago
+  pagaOnline() {
+    return SB.ok() && !!STORE_CONFIG.pagamento.online;
+  },
+  // Endereço da página de pagamento do pedido
+  async linkPagamento(id) {
+    const r = await SB._fetch('/functions/v1/pagar', 'POST', { pedido: id }, await SB.token());
+    return r.url;
+  },
+  // Pede ao servidor para conferir o pagamento já, sem esperar o aviso do Mercado Pago
+  async conferirPagamento(idPagamento) {
+    await SB._fetch(`/functions/v1/mp-aviso?type=payment&data.id=${encodeURIComponent(idPagamento)}`, 'POST', {});
+  },
 
   // ---- IDB ----
   async _openIDB() {

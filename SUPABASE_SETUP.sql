@@ -48,7 +48,8 @@ create table public.orders (
   total numeric(10,2) not null,
   is_wholesale boolean not null default false,
   total_items int not null,
-  pagamento text not null default 'pix' check (pagamento = 'pix'),
+  pagamento text not null default 'pix' check (pagamento in ('pix','credito','debito','mercadopago')),
+  mp_pagamento text, -- pagamento do Mercado Pago que quitou o pedido
   entrega text not null check (entrega in ('entrega','retirada')),
   endereco jsonb not null default '{}',
   status text not null default 'Aguardando pagamento'
@@ -299,7 +300,7 @@ begin
   values (u.id, u.name, v->'itens', (v->>'sub')::numeric, (v->>'desc')::numeric, v->>'cupom',
           (v->>'frete')::numeric, (v->>'total')::numeric, (v->>'isW')::boolean, (v->>'n')::int, p_entrega, v_end)
   returning id into v_id;
-  perform private.msg_sistema(v_id, 'Pedido recebido! Aguardando o pagamento por PIX.');
+  perform private.msg_sistema(v_id, 'Pedido recebido! Aguardando o pagamento.');
   return v_id;
 end $$;
 
@@ -479,6 +480,75 @@ create policy "equipe envia fotos" on storage.objects for insert to authenticate
   with check (bucket_id = 'produtos' and (select private.eh_equipe()));
 create policy "equipe apaga fotos" on storage.objects for delete to authenticated
   using (bucket_id = 'produtos' and (select private.eh_equipe()));
+
+-- Pagamento online (Mercado Pago): só a função mp-aviso chama, com a chave secreta do servidor
+create table private.pagamentos (
+  id text primary key,
+  pedido bigint not null references public.orders(id) on delete cascade,
+  situacao text not null,
+  tipo text not null,
+  valor numeric(10,2) not null,
+  devolver boolean not null default false,
+  atualizado_em timestamptz not null default now()
+);
+create index on private.pagamentos (pedido);
+alter table private.pagamentos enable row level security;
+revoke all on private.pagamentos from public, anon, authenticated;
+
+create function public.registrar_pagamento(p_id text, p_pedido bigint, p_situacao text, p_tipo text,
+                                           p_valor numeric, p_aprovado timestamptz)
+returns text language plpgsql security definer set search_path = '' as $$
+declare o public.orders; v_devolver boolean := false; v_ja boolean;
+begin
+  select * into o from public.orders where id = p_pedido for update;
+  if not found then return 'ignorado'; end if;
+  select devolver into v_ja from private.pagamentos where id = p_id;
+  insert into private.pagamentos (id, pedido, situacao, tipo, valor) values (p_id, p_pedido, p_situacao, p_tipo, p_valor)
+  on conflict (id) do update set situacao = excluded.situacao, atualizado_em = now();
+
+  if p_situacao in ('refunded','charged_back') then
+    if o.mp_pagamento = p_id and o.payment_confirmed then
+      update public.orders set payment_confirmed = false where id = o.id;
+      perform private.msg_sistema(o.id, 'O pagamento deste pedido foi devolvido ou contestado.');
+    end if;
+    return 'devolvido';
+  elsif p_situacao <> 'approved' then
+    return 'aguardando';
+  end if;
+
+  if o.mp_pagamento = p_id then return 'confirmado'; end if;
+  if v_ja then return 'devolver'; end if; -- a devolução anterior falhou: tenta de novo
+
+  if o.mp_pagamento is not null or p_valor < o.total then
+    v_devolver := true; -- pago duas vezes, ou valor menor que o do pedido
+  elsif o.status = 'Cancelado' then
+    -- Pago dentro do prazo, mas o aviso chegou depois do cancelamento: reabre se ainda houver estoque
+    if o.cancelado_por_prazo and p_aprovado <= o.expira_em then
+      begin
+        perform private.mover_estoque(o.items, 1);
+      exception when others then
+        v_devolver := true;
+      end;
+    else
+      v_devolver := true;
+    end if;
+  end if;
+
+  if v_devolver then
+    update private.pagamentos set devolver = true where id = p_id;
+    perform private.msg_sistema(o.id, case when o.mp_pagamento is not null
+      then 'Recebemos um segundo pagamento deste pedido. O valor repetido será devolvido.'
+      else 'O pagamento chegou depois do cancelamento do pedido ou com valor diferente. O valor será devolvido.' end);
+    return 'devolver';
+  end if;
+
+  update public.orders set payment_confirmed = true, mp_pagamento = p_id, pagamento = p_tipo, cancelado_por_prazo = false,
+    status = case when status in ('Aguardando pagamento','Cancelado') then 'Confirmado' else status end where id = o.id;
+  perform private.msg_sistema(o.id, 'Pagamento aprovado. Pedido confirmado!');
+  return 'confirmado';
+end $$;
+revoke all on function public.registrar_pagamento(text,bigint,text,text,numeric,timestamptz) from public, anon, authenticated;
+grant execute on function public.registrar_pagamento(text,bigint,text,text,numeric,timestamptz) to service_role;
 
 -- 5. ROTINAS AUTOMÁTICAS
 create extension if not exists pg_cron;

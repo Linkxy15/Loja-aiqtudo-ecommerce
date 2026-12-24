@@ -24,7 +24,7 @@ const STORE_CONFIG = {
   name: 'AiqTudo',
   slogan: 'Moda Feminina Atacado & Varejo',
   phone: '(92) 98423-1648', // telefone oficial exibido no site. Vazio = não aparece
-  email: '', // opcional. Vazio = não aparece (a loja não usa e-mail)
+  email: 'aiqtudomodas@gmail.com', // vazio = não aparece
   heroImage: '', // opcional: caminho de uma foto para a abertura da vitrine (ex.: 'img/capa.jpg')
   instagram: '@aiqtudo_modas',
   whatsappLink: 'https://bit.ly/AIQTUDO', // link curto do WhatsApp (usado só se 'whatsapp' abaixo estiver vazio)
@@ -59,6 +59,10 @@ const STORE_CONFIG = {
 
   // Taxas de pagamento
   pagamento: {
+    // true = PIX e cartão pela página do Mercado Pago, com confirmação automática (exige o segredo
+    // MP_ACCESS_TOKEN no Supabase). false = PIX pela chave de PIX_CONFIG, confirmado pela equipe.
+    online: false,
+    // As taxas abaixo só valem no modo local; no pagamento online a loja absorve a taxa
     debitoTaxa: 0.03, // 3% no débito
     creditoTaxa: 0.05, // 5% no crédito
     // Para PIX: sem taxa

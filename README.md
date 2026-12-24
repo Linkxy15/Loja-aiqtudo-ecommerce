@@ -41,6 +41,7 @@ js/db.js              Acesso aos dados: Supabase ou banco local do navegador
 js/auth.js, core.js   Login e navegação
 js/views/             Uma tela por arquivo
 js/vendor/            Bibliotecas de terceiros (QR Code, licença MIT)
+supabase/functions/   Pagamento online: cria a cobrança e recebe os avisos do Mercado Pago
 tests/                Testes unitários e no navegador
 SUPABASE_SETUP.sql    Tabelas, permissões e funções do banco
 SEGURANCA.md          Como a loja é protegida e o que falta para vender

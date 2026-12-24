@@ -59,7 +59,7 @@ function prazoHTML(o) {
 function textoPrazo(expira) {
   const s = Math.ceil((new Date(expira) - SB.agora()) / 1000);
   if (s <= 0) return 'Prazo encerrado: o pedido será cancelado.';
-  return `Tempo para confirmar o PIX: <strong>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</strong>`;
+  return `Tempo para ${DB.pagaOnline() ? 'pagar' : 'confirmar o PIX'}: <strong>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</strong>`;
 }
 setInterval(() => {
   $$('[data-expira]').forEach((el) => {

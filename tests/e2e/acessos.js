@@ -129,6 +129,8 @@ async function nuvem(browser) {
       '/rest/v1/orders': [pedido],
       '/rest/v1/products': [produto],
       '/rest/v1/rpc/painel_sistema': sistema,
+      '/functions/v1/pagar': { url: `${NUVEM}/pagina-mp` },
+      '/functions/v1/mp-aviso': { resultado: 'confirmado' },
       '/auth/v1/recover': {},
       '/auth/v1/user': {},
     };
@@ -253,6 +255,42 @@ async function nuvem(browser) {
     await abrirPix(7);
   });
   ok((await page.locator('.modal .qr-frame').count()) === 0, 'pedido cancelado não abre o PIX');
+  // Pagamento online (Mercado Pago simulado)
+  Object.assign(pedido, { status: 'Aguardando pagamento', cancelado_por_prazo: false });
+  await page.evaluate(async () => {
+    STORE_CONFIG.pagamento.online = true;
+    document.querySelector('.modal-overlay')?.remove();
+    await delay(300);
+    await abrirPix(7);
+  });
+  ok((await page.locator('.modal .qr-frame').count()) === 0 && (await page.locator('.modal [data-espera]').count()) === 1, 'pagamento online troca o QR da loja pelo botão Pagar agora');
+  await page.waitForTimeout(400);
+  await foto(page, 'pagar');
+  Object.assign(pedido, { status: 'Confirmado', payment_confirmed: true });
+  await page.waitForFunction(() => /Pagamento aprovado/.test(document.getElementById('toast').innerText), null, { timeout: 9000 });
+  ok((await page.locator('.modal-overlay:not(.modal-saindo)').count()) === 0, 'a tela percebe sozinha que o pedido foi pago');
+  await page.evaluate(async () => {
+    G.cart = [{ product: { ...G.products[0], id: 3, stock: 4, active: true }, qty: 1, size: '' }];
+    G.cartStep = 3;
+    G.delivery = { tipo: 'retirada', endereco: {}, pagamento: 'debito' };
+    DB.cotarPedido = async () => ({ sub: 80, isW: false, n: 1, desc: 0, frete: 0, taxa: 0, total: 80 });
+    await navigate('carrinho');
+  });
+  ok(/PIX, crédito ou débito/.test(await page.locator('#pay-body').innerText()) && (await page.locator('#cc-num').count()) === 0, 'a loja não pede dados de cartão');
+  await foto(page, 'passo-pagamento');
+  // Volta do Mercado Pago
+  chamadas.length = 0;
+  await page.goto(`${page.url().split(/[?#]/)[0]}?pedido=7&payment_id=555&status=approved`);
+  await page.waitForSelector('text=Pedido Confirmado!');
+  ok(chamadas.some((c) => c.url.includes('mp-aviso') && c.url.includes('data.id=555')), 'na volta, pede para o servidor conferir o pagamento');
+  ok(!page.url().includes('payment_id'), 'os dados do pagamento somem do endereço');
+  Object.assign(pedido, { status: 'Aguardando pagamento', payment_confirmed: false });
+  await page.evaluate(() => (STORE_CONFIG.pagamento.online = true));
+  await page.evaluate(() => pagarOnline(7).catch(() => {}));
+  await page.waitForTimeout(300);
+  ok(chamadas.some((c) => c.url === '/functions/v1/pagar' && c.corpo === '{"pedido":7}'), 'Pagar agora envia só o número do pedido');
+  await page.goto(`http://localhost:${server.address().port}/index.html`);
+  await page.waitForFunction(() => typeof DB !== 'undefined' && DB._db && G.view && !_navBusy);
   // Relógio do aparelho 20 minutos adiantado: o prazo continua certo
   const desvio = await page.evaluate((s) => {
     SB.guardarSessao({ access_token: 'x', refresh_token: 'r', expires_in: 3600, expires_at: s + 3600 - 1200 });

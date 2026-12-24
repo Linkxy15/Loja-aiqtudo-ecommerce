@@ -83,7 +83,7 @@ async function renderLoja() {
         ${active.length > 0 ? `<div class="hero-progress" id="hero-progress">${heroProgressoHTML()}</div>` : ''}
       </li>
       <li><span class="bolha"><svg class=ic><use href=#i-truck></use></svg></span><strong>Entrega ou retirada</strong><span>Receba em casa ou retire na loja, na Cidade Nova.</span></li>
-      <li><span class="bolha"><svg class=ic><use href=#i-pix></use></svg></span><strong>${DB.isCloud() ? 'Pague com PIX' : 'Pague como preferir'}</strong><span>${DB.isCloud() ? 'Sem taxa, com QR Code ou Copia e Cola.' : 'PIX sem taxa, débito ou crédito.'}</span></li>
+      <li><span class="bolha"><svg class=ic><use href=#i-pix></use></svg></span><strong>${DB.pagaOnline() ? 'PIX ou cartão' : DB.isCloud() ? 'Pague com PIX' : 'Pague como preferir'}</strong><span>${DB.pagaOnline() ? 'Pagamento seguro pelo Mercado Pago.' : DB.isCloud() ? 'Sem taxa, com QR Code ou Copia e Cola.' : 'PIX sem taxa, débito ou crédito.'}</span></li>
     </ul>
   </section>
 

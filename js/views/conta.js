@@ -74,7 +74,7 @@ function orderCard(o, faded = false) {
       ${o.isWholesale ? '<span class="chip rose"><svg class=ic><use href=#i-tag></use></svg> Atacado</span>' : '<span class="chip green"><svg class=ic><use href=#i-bag></use></svg> Varejo</span>'}
       <span class="chip gray">${o.entrega === 'retirada' ? '<svg class=ic><use href=#i-store></use></svg> Retirada' : '<svg class=ic><use href=#i-truck></use></svg> Entrega'}</span>
       ${o.paymentConfirmed ? '<span class="chip green"><svg class=ic><use href=#i-check></use></svg> Pago</span>' : '<span class="chip warn"><svg class=ic><use href=#i-clock></use></svg> Pagamento</span>'}
-      ${!o.paymentConfirmed && o.pagamento === 'pix' && o.status === 'Aguardando pagamento' ? `<button class="btn btn-primary btn-xs" onclick="abrirPix(${o.id})">Pagar com PIX</button>` : ''}
+      ${!o.paymentConfirmed && o.pagamento === 'pix' && o.status === 'Aguardando pagamento' ? `<button class="btn btn-primary btn-xs" onclick="abrirPix(${o.id})">${DB.pagaOnline() ? 'Pagar agora' : 'Pagar com PIX'}</button>` : ''}
       <button class="btn btn-secondary btn-xs" onclick="verPedido(${o.id})">Ver detalhes</button>
       ${!DONE_STATUS.includes(o.status) ? `<button class="btn btn-secondary btn-xs" onclick="openChat(${o.id})"><svg class=ic><use href=#i-chat></use></svg> Chat</button>` : `<button class="btn btn-ghost btn-xs" onclick="openChat(${o.id})"><svg class=ic><use href=#i-chat></use></svg> Ver conversa</button>`}
     </div>

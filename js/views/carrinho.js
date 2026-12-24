@@ -36,7 +36,7 @@ function calcCart() {
 async function totaisAtuais(pagamento = G.delivery.pagamento) {
   // Na nuvem quem faz a conta é o banco: alterar valores no navegador não muda o pedido
   if (DB.isCloud()) {
-    G.delivery.pagamento = 'pix'; // o cartão ainda não tem operadora de verdade
+    G.delivery.pagamento = 'pix'; // sem acréscimo: no pagamento online a pessoa escolhe a forma na página do Mercado Pago
     return DB.cotarPedido(G.cart, {
       cupom: G.cupom,
       tipo: G.delivery.tipo,
@@ -244,7 +244,7 @@ async function cartStep3() {
   <div class="cart-main">
     <div class="card mb-1"><div class="card-body">
       <h3 style="margin-bottom:1.25rem">Forma de Pagamento</h3>
-      <div class="pay-tabs" id="pay-tabs">
+      <div class="pay-tabs${DB.pagaOnline() ? ' hidden' : ''}" id="pay-tabs">
         ${DB.isCloud() ? '' : `<button class="pay-tab${pago === 'debito' ? ' active' : ''}" onclick="selPay('debito',this)"><svg class=ic><use href=#i-card></use></svg> Débito <span class="pay-fee">+${(STORE_CONFIG.pagamento.debitoTaxa * 100).toFixed(0)}%</span></button>
         <button class="pay-tab${pago === 'credito' ? ' active' : ''}" onclick="selPay('credito',this)"><svg class=ic><use href=#i-card></use></svg> Crédito <span class="pay-fee">+${(STORE_CONFIG.pagamento.creditoTaxa * 100).toFixed(0)}%</span></button>`}
         <button class="pay-tab${pago === 'pix' ? ' active' : ''}" onclick="selPay('pix',this)"><svg class=ic><use href=#i-pix></use></svg> PIX <span class="pay-fee" style="color:var(--success)">sem taxa</span></button>
@@ -296,7 +296,10 @@ async function selPay(tipo, btn) {
 function renderPayBody(tipo, total) {
   const el = document.getElementById('pay-body');
   if (!el) return;
-  if (tipo === 'debito' || tipo === 'credito') {
+  if (DB.pagaOnline()) {
+    el.innerHTML = `<div class="info-box"><svg class=ic><use href=#i-lock></use></svg><span>Pague com <strong>PIX, crédito ou débito</strong> na página segura do Mercado Pago. O preço é o mesmo em qualquer forma, e suas peças ficam reservadas por 10 minutos.</span></div>`;
+    setPayConfirm('online', total);
+  } else if (tipo === 'debito' || tipo === 'credito') {
     const isCred = tipo === 'credito';
     el.innerHTML = `<div class="form-group"><label>Número do Cartão *</label><input id="cc-num" placeholder="0000 0000 0000 0000" maxlength="19" oninput="this.value=this.value.replace(/[^0-9]/g,'').replace(/(.{4})/g,'$1 ').trim().slice(0,19)" autocomplete="cc-number"/></div>
       <div class="form-group"><label>Nome no Cartão *</label><input id="cc-name" placeholder="Nome como está no cartão" autocomplete="cc-name"/></div>
@@ -316,6 +319,7 @@ function renderPayBody(tipo, total) {
 // QR Code e "Copia e Cola" (BR Code, js/pix.js) com o valor do pedido.
 // Para mudar a chave, edite PIX_CONFIG em js/config.js
 function pixBoxHTML(o) {
+  if (DB.pagaOnline()) return pagarBoxHTML(o);
   const total = o.total;
   let code = '';
   try {
@@ -342,13 +346,68 @@ function pixBoxHTML(o) {
       <div class="info-box" style="margin-top:.75rem;text-align:left"><svg class=ic><use href=#i-info></use></svg> ${o.expiraEm ? 'A loja precisa confirmar o PIX dentro do prazo, então pague logo e avise pelo chat do pedido. Depois do prazo, o pedido é cancelado.' : 'Depois que você pagar, a loja confere o PIX e confirma o pedido.'}</div>
     </div>`;
 }
+// Pagamento pela página do Mercado Pago. data-espera: a tela confere sozinha se já foi pago
+function pagarBoxHTML(o) {
+  return `<div class="pix-box" data-espera="${o.id}">
+      ${prazoHTML(o)}
+      <p style="margin-bottom:1rem;font-weight:600">Valor: ${fmt(o.total)}</p>
+      <button class="btn btn-primary btn-block" onclick="pagarOnline(${o.id},this)"><svg class=ic><use href=#i-lock></use></svg> Pagar agora</button>
+      <p class="text-muted" style="margin-top:.75rem;font-size:.84rem">PIX, crédito ou débito no Mercado Pago. O pedido se confirma sozinho. Depois do prazo ele é cancelado, e um pagamento atrasado é devolvido.</p>
+    </div>`;
+}
+async function pagarOnline(id, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    location.href = await DB.linkPagamento(id);
+  } finally {
+    // Se a pessoa voltar pela seta do navegador, o botão funciona de novo
+    setTimeout(() => btn && (btn.disabled = false), 4000);
+  }
+}
+// A pessoa voltou da página do Mercado Pago (endereço ?pedido=…&payment_id=…&status=…)
+async function voltarDoPagamento(params) {
+  history.replaceState(null, '', location.pathname);
+  if (!G.user) return navigate('minhasconta');
+  const pagamento = params.get('payment_id');
+  if (/^\d+$/.test(pagamento || '')) await DB.conferirPagamento(pagamento).catch(() => {}); // o aviso automático chega depois
+  const o = /^\d+$/.test(params.get('pedido')) ? await DB.get('orders', params.get('pedido')) : null;
+  if (!o) return navigate('minhasconta');
+  G.lastOrder = o;
+  G.cartStep = 4;
+  await navigate('carrinho');
+  if (params.get('status') === 'rejected' && !o.paymentConfirmed)
+    toast('O pagamento foi recusado. Tente de novo ou use outra forma.', 'warn', 6000);
+}
+let _conferindo = false;
+setInterval(async () => {
+  const el = document.querySelector('[data-espera]');
+  if (!el || document.hidden || _conferindo) return;
+  _conferindo = true;
+  try {
+    const o = await DB.get('orders', el.dataset.espera);
+    if (!o || o.status === 'Aguardando pagamento' || !el.isConnected) return;
+    el.removeAttribute('data-espera');
+    if (o.paymentConfirmed) toast('Pagamento aprovado!', 'success');
+    else toast('O prazo terminou e o pedido foi cancelado.', 'warn', 6000);
+    el.closest('.modal-overlay')?.remove();
+    if (G.view === 'minhasconta') await renderPerfil();
+    else if (G.view === 'carrinho' && G.cartStep === 4) {
+      G.lastOrder = o;
+      await renderCarrinho();
+    }
+  } catch (e) {
+    // sem internet: tenta de novo na próxima
+  } finally {
+    _conferindo = false;
+  }
+}, 4000);
 async function abrirPix(id) {
   const o = await DB.get('orders', id);
   if (o?.status !== 'Aguardando pagamento') {
     toast('Este pedido não está mais aguardando pagamento.', 'warn');
     return renderPerfil();
   }
-  modal(`<div class="modal-header"><h3>Pagar com PIX</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
+  modal(`<div class="modal-header"><h3>${DB.pagaOnline() ? 'Pagar pedido' : 'Pagar com PIX'}</h3><button class="btn-icon" onclick="this.closest('.modal-overlay').remove()"><svg class=ic><use href=#i-x></use></svg></button></div>
   <div class="modal-body">${pixBoxHTML(o)}</div>`);
 }
 function setPayConfirm(tipo, total) {
@@ -357,7 +416,7 @@ function setPayConfirm(tipo, total) {
   if (tipo === 'debito' || tipo === 'credito') {
     el.innerHTML = `<button class="btn btn-primary btn-block mt-2" style="padding:.9rem" onclick="confirmarCartao()"><svg class=ic><use href=#i-card></use></svg> Pagar ${fmt(total)} e Confirmar</button>`;
   } else {
-    el.innerHTML = `<button class="btn btn-primary btn-block mt-2" style="padding:.9rem" onclick="confirmarPix()"><svg class=ic><use href=#i-check></use></svg> Fazer pedido e ver o PIX</button>`;
+    el.innerHTML = `<button class="btn btn-primary btn-block mt-2" style="padding:.9rem" onclick="confirmarPix()"><svg class=ic><use href=#i-check></use></svg> ${tipo === 'online' ? 'Fazer pedido e pagar' : 'Fazer pedido e ver o PIX'}</button>`;
   }
 }
 async function confirmarCartao() {
@@ -415,7 +474,9 @@ async function enviarPedido(paymentConfirmed) {
       endereco: G.delivery.endereco,
       total,
     });
-    return pedidoCriado(novo);
+    await pedidoCriado(novo);
+    if (DB.pagaOnline()) await pagarOnline(novo); // se falhar, a tela do pedido tem o botão "Pagar agora"
+    return;
   }
 
   const id = await DB.createOrder({
@@ -477,10 +538,10 @@ function cartStep4() {
   document.getElementById('cart-panel').innerHTML =
     `<div style="text-align:center;padding:3rem 1rem;animation:fadeUp .3s ease">
     <svg class="sucesso" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><path d="M25 41l10.5 10.5L56 30"/></svg>
-    <h2>Pedido ${o.paymentConfirmed ? 'Confirmado' : 'Recebido'}!</h2>
+    <h2>Pedido ${o.status === 'Cancelado' ? 'Cancelado' : o.paymentConfirmed ? 'Confirmado!' : 'Recebido!'}</h2>
     <p class="text-muted mt-1">Pedido #${o.id} · ${fmtDate(o.date)}</p>
-    ${!o.paymentConfirmed ? `<div class="info-box" style="max-width:460px;margin:1rem auto"><svg class=ic><use href=#i-clock></use></svg> Aguardando confirmação de pagamento. Nossa equipe irá verificar e atualizar seu pedido.</div>` : ''}
-    ${!o.paymentConfirmed && o.pagamento === 'pix' ? `<div class="card" style="max-width:460px;margin:1rem auto 0"><div class="card-body">${pixBoxHTML(o)}</div></div>` : ''}
+    ${o.status === 'Aguardando pagamento' && !DB.pagaOnline() ? `<div class="info-box" style="max-width:460px;margin:1rem auto"><svg class=ic><use href=#i-clock></use></svg> Aguardando confirmação de pagamento. Nossa equipe irá verificar e atualizar seu pedido.</div>` : ''}
+    ${o.status === 'Aguardando pagamento' && !o.paymentConfirmed && o.pagamento === 'pix' ? `<div class="card" style="max-width:460px;margin:1rem auto 0"><div class="card-body">${pixBoxHTML(o)}</div></div>` : ''}
     <div class="card mt-3" style="max-width:460px;margin:1.5rem auto 0;text-align:left"><div class="card-body">
       <p class="section-label">Resumo</p>
       ${(o.items || [])
@@ -494,7 +555,7 @@ function cartStep4() {
       <div class="sum-total"><span>Total</span><span>${fmt(o.total)}</span></div>
       <div class="badge-row mt-2">
         ${o.isWholesale ? '<span class="chip rose"><svg class=ic><use href=#i-tag></use></svg> Atacado</span>' : '<span class="chip green"><svg class=ic><use href=#i-bag></use></svg> Varejo</span>'}
-        <span class="chip gray"><svg class=ic><use href=#i-card></use></svg> ${(o.pagamento || '').toUpperCase()}</span>
+        ${o.paymentConfirmed || !DB.pagaOnline() ? `<span class="chip gray"><svg class=ic><use href=#i-card></use></svg> ${(o.pagamento || '').toUpperCase()}</span>` : ''}
         <span class="chip gray">${o.entrega === 'retirada' ? '<svg class=ic><use href=#i-store></use></svg> Retirada' : '<svg class=ic><use href=#i-truck></use></svg> Entrega'}</span>
       </div>
     </div></div>
